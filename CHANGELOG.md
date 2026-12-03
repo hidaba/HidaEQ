@@ -25,6 +25,7 @@ versioning [Semantic Versioning](https://semver.org/lang/it/) (vedi [docs/RELEAS
 ## [Unreleased]
 
 ### Added
+- **2026-12-03 - verifica hardware read-only device EQ231 (VID_0483&PID_8462)**: con tools\usb-descriptor-reader.ps1 letti descriptor reali - Manufacturer "Artery Technology", Product "AT32 Custm HID", bcdDevice 0x0200, serial 122A52EA6C73, UsagePage 0x008C/Usage 0x0001, InputReportLen/OutputReportLen 65 (1 report ID + 64 byte dati), FeatureReportLen 0; scripts\dev\doctor.ps1 -> 6 WARN / 0 FAIL (exit 1 su soli warning: git non nel PATH [user-local %USERPROFILE%\.git-portable], Wireshark/USBPcap/PerfView assenti, dotnet-tools restore non eseguito [MOTW UNC], OpenCode shim non eseguibile da UNC; PASS su SDK/.NET/repo/18 tools/9 docs/device); tools\usb-packet-decoder.ps1 offline OK (SetEQ A55A212F0400112D0016 -> ch0 banda17 1000Hz raw45 -3 dB); nessun comando/frame inviato al device, nessuna modifica codice o protocollo; rilevate da riallineare in docs\usb\DEVICE.md (produttore/modello, ipotesi STM32 vs Artery/AT32, report len 65, UsagePage 0x8C, seriale, attribuzione VID).
 
 
 

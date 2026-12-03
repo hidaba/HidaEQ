@@ -85,7 +85,7 @@ try {
             $testDll = Join-Path $local ($asmName + '.dll')
         }
 
-        $vargs = @('vstest', "$testDll")
+        $vargs = @('vstest', "$testDll", '/Platform:x86')   # net472 app e' 32-bit (Prefer32Bit); P/Invoke + layout corretti
         if ($Filter) { $vargs += @('--TestCaseFilter:' + $Filter) }
 
         $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
