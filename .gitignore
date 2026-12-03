@@ -1,0 +1,25 @@
+# Build
+bin/
+obj/
+dist/
+artifacts/
+*.user
+
+# Visual Studio
+.vs/
+
+# OpenCode: output di tool e log locali (la config .opencode/ VA versionata)
+.opencode/tool-output/
+
+# Log e artefatti runtime app
+audio_data/
+*.log
+logs/
+
+# Capture USB (binari pesanti — versionare solo se piccole e documentate)
+docs/usb/captures/*.pcapng
+docs/usb/captures/*.pcap
+
+# OS
+Thumbs.db
+Desktop.ini

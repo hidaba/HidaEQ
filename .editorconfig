@@ -1,0 +1,42 @@
+# EditorConfig — https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.cs]
+indent_size = 4
+# --- convenzioni di base (non invasive: il codice decompilato esistente NON viene riformattato in massa) ---
+dotnet_sort_system_directives_first = true
+csharp_new_line_before_open_brace = all
+csharp_indent_case_contents = true
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_prefer_braces = true:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
+# nullable: abilitato ottimisticamente (il progetto può usare #nullable enable per file)
+dotnet_diagnostic.CS8600.severity = warning
+dotnet_diagnostic.CS8602.severity = warning
+dotnet_diagnostic.CS8618.severity = suggestion
+# warning esistenti mantenuti visibili (baseline 6x CS0414 — da azzerare gradualmente)
+dotnet_diagnostic.CS0414.severity = warning
+
+[*.{csproj,props,targets,resx,config}]
+indent_size = 2
+
+[*.{json,jsonc}]
+indent_size = 2
+
+[*.{ps1,psm1}]
+indent_size = 4
+
+[*.{md,yml,yaml}]
+indent_size = 2
+trim_trailing_whitespace = false
