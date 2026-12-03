@@ -260,6 +260,13 @@ public class EQForm : Form
 
 	private void UpdateButton(Button bar, string text, Color color)
 	{
+		// P1: marshaling UI se chiamato da threadpool HID; nessun protocollo/Set; BeginInvoke non bloccante.
+		if (bar.InvokeRequired)
+		{
+			bar.BeginInvoke(new Action(() => UIStyle.SetState(bar, text, color)));
+			return;
+		}
+
 		UIStyle.SetState(bar, text, color);
 	}
 
