@@ -28,6 +28,12 @@ versioning [Semantic Versioning](https://semver.org/lang/it/) (vedi [docs/RELEAS
 
 
 
+
+- **2026-12-03 (fase 4) — "autorizzo e procedi": safe slice + reviewer work-stream**:
+  - **Correzione onestà**: in `PROJECT_AUDIT` già RISOLTO **P4,P5,P7,P13,P14,P15,P16**; **P9 parziale**; aperti **P1,P2,P6,P8,P9,P11,P12** (+P3 mitigato, P10 risolto). 
+  - **P11 safe slice**: aggiunto `EQForm.TryStringToByte(string,out byte[])` **robusto non-lancia** (null/len dispari/non-hex/fuori-range?false; `Array.Empty`); **additivo**, `StringToByte` invariato, **loader preset NON rewired**, **non versioning**; **no protocol/hardware**; range resta `IsValidPreset`. `tests\UnitTests` (xUnit net472) **13 test**; totale **35 verdi** su `tests\ProtocolTests`+`tests\UnitTests`+`HidaEQ.sln`. 
+  - **Coinvolti subagenti (read-only, non modificano)**: `usb-engineer`, `security-reviewer`, `qa-engineer`, `csharp-architect` su **P1,P2,P6,P8,P9,P11,P12** ? patch minime proposte + verifica (simulatore + `Category=Hardware` + smoke manuale). 
+  - **NON applicati senza hardware + review**: P1 threading, P2 ACK 3-stati, P6 `HIDInterface` disposal+`Thread.Sleep`, P8, P9, P12; **niente protocol change; no Save/Reload/firmware; no push**; no provider AI.
 - **2026-12-03 (fase 3) — "prosegui": safe subset aperto `PROJECT_AUDIT`**:
   - **P10 RISOLTO**: rimossi 6 campi privati `EQForm` assegnati-mai-letti (`receiveLinesCount`,`sendLinesCount`,`cur_mode`,`write_state`,`write_num`,`read_ch`) + assegnazioni; `cur_para.cur_mode` (altro, usato) intatto; **0 errori / 0 warning** Debug+Release (era 0 err/6 CS0414); **nessun cambio di comportamento**; app invariata per protocollo. 
   - **P3 mitigato**: `Hid.GetHidDeviceList` `(int)intPtr2 + 4`?`IntPtr.Add(intPtr2, 4)`; no truncation 32-bit; app resta `Prefer32Bit`; **non verificato su hardware**; **nessun protocollo/frame**; no P/Invoke signature change. 
