@@ -1408,6 +1408,51 @@ public class EQForm : Form
 		return array;
 	}
 
+	/// <summary>
+	/// P11: variante robusta di <see cref="StringToByte(string)"/> per input NON fidati (preset corrotti).
+	/// Non lancia: ritorna false su null, lunghezza dispari, caratteri non esadecimali, byte fuori range, overflow.
+	/// **Additiva**: non modifica il comportamento di <see cref="StringToByte(string)"/> né il parsing preset esistente;
+	/// non invia nulla all'hardware; non altera protocollo/range (la validazione range resta <c>IsValidPreset</c>/<c>IsValidGain</c>/<c>IsValidVolume</c>).
+	/// </summary>
+	public static bool TryStringToByte(string str, out byte[] bytes)
+	{
+		bytes = Array.Empty<byte>();
+		if (str is null)
+		{
+			return false;
+		}
+
+		int len = str.Length;
+		if (len == 0 || (len & 1) != 0)
+		{
+			return false;
+		}
+
+		var result = new byte[len / 2];
+		for (int i = 0; i < result.Length; i++)
+		{
+			int hi = HexNibble(str[i * 2]);
+			int lo = HexNibble(str[i * 2 + 1]);
+			if (hi < 0 || lo < 0)
+			{
+				return false;
+			}
+
+			result[i] = (byte)((hi << 4) | lo);
+		}
+
+		bytes = result;
+		return true;
+	}
+
+	private static int HexNibble(char c)
+	{
+		if (c >= '0' && c <= '9') return c - '0';
+		if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+		if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+		return -1;
+	}
+
 	private void btn_save_pc_Click(object sender, EventArgs e)
 	{
 		SaveFileDialog saveFileDialog = new SaveFileDialog();
