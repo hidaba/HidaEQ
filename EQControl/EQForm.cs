@@ -730,6 +730,10 @@ public class EQForm : Form
 		return cmd == 29 || cmd == 31 || (cmd >= 33 && cmd <= 42) || cmd == 55;
 	}
 
+	private const int MaxPendingFrames = 512; // P9 bound (no auto clear; reject-not-clamp)
+
+	private bool _userConfirmedSaveReload; // P9 cmd53/54 token: esplicita conferma utente runtime
+
 	private static bool IsValidOutgoingFrame(sendpara p)
 	{
 		if (p == null || p.send == null || p.send.Length != 64)
@@ -760,7 +764,91 @@ public class EQForm : Form
 		{
 			return;
 		}
+
+		byte cmd = p.send[3];
+
+		// P9 `cmd53/54 token`: `Reload`(53)/`Save`(54) ONLY con conferma utente esplicita a runtime;
+		// mai automatici, mai `cmd53/54` bypass, mai retry, mai `lsend.Clear`; `cmd52`(Recall) non e' `Save`.
+		if ((cmd == 53 || cmd == 54) && !_userConfirmedSaveReload)
+		{
+			return;
+		}
+
+		// P9 `no-clear` + `coalescing`: solo Set idempotenti, stessa chiave (cmd,ch,band), ultima richiesta; NON clamp; no reorder; no Save/Recall/Reload/Get.
+		int coalesceIndex = FindCoalesceIndex(p);
+		if (coalesceIndex >= 0)
+		{
+			lsend[coalesceIndex] = p;
+			return;
+		}
+
+		// P9 `bound`: rifiuta nuovi frame se pieno; **non** scartare pending; reject-not-clamp; no `lsend.Clear`.
+		if (lsend.Count >= MaxPendingFrames)
+		{
+			return;
+		}
+
 		lsend.Add(p);
+	}
+
+	private int FindCoalesceIndex(sendpara p)
+	{
+		byte cmd = p.send[3];
+		if (!IsSetParameterCommand(cmd))
+		{
+			return -1;
+		}
+
+		for (int i = 0; i < lsend.Count; i++)
+		{
+			sendpara q = lsend[i];
+			if (q == null || q.send == null || q.send.Length != 64)
+			{
+				continue;
+			}
+
+			if (q.send[3] != cmd)
+			{
+				continue;
+			}
+
+			// `SetEQ`(47): stessa (ch,banda). Gli altri Set `PendingSet` coalescing solo stesso `cmd`+payload key... conservativo: solo cmd47 + singleton Sets idempotenti.
+			if (cmd == 47)
+			{
+				if (q.send[5] == p.send[5] && q.send[6] == p.send[6])
+				{
+					return i;
+				}
+			}
+			else if (cmd == 44 || cmd == 45 || cmd == 46 || cmd == 48 || cmd == 49 || cmd == 50 || cmd == 51)
+			{
+				// `SetMute`44, `SetInVol`45, `SetEQFlag`46, `SetDelay`48, `SetOutVol`49, `SetLP`50, `SetHP`51
+				if (cmd == 45 || cmd == 46)
+				{
+					// singleton `SetInVol`, `SetEQFlag`
+					return i;
+				}
+
+				// stesso canale
+				if (q.send[5] == p.send[5])
+				{
+					return i;
+				}
+			}
+			else if (cmd == 30 || cmd == 43)
+			{
+				// `SetEditMode`30, `SetBBE`43 singleton
+				return i;
+			}
+		}
+
+		return -1;
+	}
+
+	private static bool IsSetParameterCommand(byte cmd)
+	{
+		// `Set*` idempotenti; esclusi Get/Preset/Recall/`Save`/`Reload`
+		return cmd == 30 || (cmd >= 43 && cmd <= 51);
 	}
 
 	private void PC_to_DeviceByHID(byte[] b)
@@ -1260,7 +1348,9 @@ public class EQForm : Form
 		sendpara2.send[b++] = 22;
 		sendpara2.send[4] = (byte)(b - 6);
 		sendpara2.len = b;
-		QueueFrame(sendpara2);
+		bool prev = _userConfirmedSaveReload;
+		_userConfirmedSaveReload = true;
+		try { QueueFrame(sendpara2); } finally { _userConfirmedSaveReload = prev; }
 	}
 
 	private void Send_Recall(byte mode)
@@ -1292,7 +1382,9 @@ public class EQForm : Form
 		sendpara2.send[b++] = 22;
 		sendpara2.send[4] = (byte)(b - 6);
 		sendpara2.len = b;
-		QueueFrame(sendpara2);
+		bool prev = _userConfirmedSaveReload;
+		_userConfirmedSaveReload = true;
+		try { QueueFrame(sendpara2); } finally { _userConfirmedSaveReload = prev; }
 	}
 
 	private void btn_mode_save_Click(object sender, EventArgs e)
@@ -1702,7 +1794,6 @@ public class EQForm : Form
 		default:
 			timer_upload.Enabled = false;
 			timer_upload.Interval = 50;
-			lsend.Clear();
 			send_para_enable = true;
 			break;
 		}
