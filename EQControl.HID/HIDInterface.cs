@@ -54,6 +54,8 @@ public class HIDInterface : IDisposable
 
 	private bool ContinueConnectFlag = true;
 
+	private bool _disposed;
+
 	private BackgroundWorker ReadWriteThread = new BackgroundWorker();
 
 	public HIDInterface()
@@ -90,18 +92,7 @@ public class HIDInterface : IDisposable
 
 	public void StopAutoConnect()
 	{
-		try
-		{
-			ContinueConnectFlag = false;
-			Dispose();
-		}
-		catch
-		{
-		}
-	}
-
-	~HIDInterface()
-	{
+		ContinueConnectFlag = false;
 		Dispose();
 	}
 
@@ -157,7 +148,6 @@ public class HIDInterface : IDisposable
 	public void DisConnect()
 	{
 		bConnected = false;
-		Thread.Sleep(200);
 		if (oSp != null)
 		{
 			oSp.CloseDevice();
@@ -200,19 +190,35 @@ public class HIDInterface : IDisposable
 
 	public void Dispose()
 	{
-		try
+		Dispose(true);
+		GC.SuppressFinalize(this);
+	}
+
+	protected virtual void Dispose(bool disposing)
+	{
+		if (_disposed)
 		{
-			DisConnect();
-			Hid hid = oSp;
-			hid.DataReceived = (Hid.DelegateDataReceived)Delegate.Remove(hid.DataReceived, new Hid.DelegateDataReceived(HidDataReceived));
-			Hid hid2 = oSp;
-			hid2.DeviceRemoved = (Hid.DelegateStatusConnected)Delegate.Remove(hid2.DeviceRemoved, new Hid.DelegateStatusConnected(HidDeviceRemoved));
+			return;
+		}
+
+		_disposed = true;
+		ContinueConnectFlag = false;
+
+		if (disposing)
+		{
+			DataReceived = null;
+			StatusConnected = null;
+			if (oSp != null)
+			{
+				oSp.DataReceived = null;
+				oSp.DeviceRemoved = null;
+			}
+
 			ReadWriteThread.DoWork -= ReadWriteThread_DoWork;
 			ReadWriteThread.CancelAsync();
 			ReadWriteThread.Dispose();
-		}
-		catch
-		{
+
+			DisConnect();
 		}
 	}
 
@@ -228,7 +234,7 @@ public class HIDInterface : IDisposable
 				}
 				Thread.Sleep(500);
 			}
-			catch
+			catch (Exception)
 			{
 			}
 		}

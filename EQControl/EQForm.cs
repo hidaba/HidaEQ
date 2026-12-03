@@ -1708,10 +1708,20 @@ public class EQForm : Form
 
 	protected override void Dispose(bool disposing)
 	{
-		if (disposing && components != null)
+		if (disposing)
 		{
-			components.Dispose();
+			// P6: chiudere trasporto HID (StopAutoConnect -> Dispose) su dispose
+			if (CDProcess != null)
+			{
+				CDProcess.Close();
+			}
+
+			if (components != null)
+			{
+				components.Dispose();
+			}
 		}
+
 		base.Dispose(disposing);
 	}
 
