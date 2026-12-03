@@ -29,7 +29,10 @@ versioning [Semantic Versioning](https://semver.org/lang/it/) (vedi [docs/RELEAS
 
 
 
-- **2026-12-03 (fase 4) — "autorizzo e procedi": safe slice + reviewer work-stream**:
+
+- **2026-12-03 (fase 5) — "chiudi anche quelle": safe slice + onesta' hardware**:
+  - **P6 mitigato (non chiuso hardware)**: HIDInterface rimosso ~HIDInterface, Thread.Sleep(200), catch{}; Dispose()?Dispose(true)+GC.SuppressFinalize, Dispose(bool), _disposed, ContinueConnectFlag=false, ReadWriteThread.CancelAsync+Dispose, unhook oSp.DataReceived/DeviceRemoved+DataReceived/StatusConnected, DisConnect no Sleep, CloseDevice, EQForm.Dispose?CDProcess.Close; StopAutoConnect no catch. EQForm 0 err; 35 test. 
+  - **Non chiusi (onesta')**: **P1/P2/P8/P9/P12/P11(parziale)/P14-gap/IsValidResponseFrame/	imer1 §6.7** richiedono verifica hardware + usb-simulator + smoke manuale no-Save/Reload + reviewer; **no protocol change; no auto Save/Reload; no inventare range** (delay/lowpass/highpass/cur_mode/max_ch ???); docs/usb no-capture; no push; no provider AI. **P6 non verificato su hardware.**- **2026-12-03 (fase 4) — "autorizzo e procedi": safe slice + reviewer work-stream**:
   - **Correzione onestà**: in `PROJECT_AUDIT` già RISOLTO **P4,P5,P7,P13,P14,P15,P16**; **P9 parziale**; aperti **P1,P2,P6,P8,P9,P11,P12** (+P3 mitigato, P10 risolto). 
   - **P11 safe slice**: aggiunto `EQForm.TryStringToByte(string,out byte[])` **robusto non-lancia** (null/len dispari/non-hex/fuori-range?false; `Array.Empty`); **additivo**, `StringToByte` invariato, **loader preset NON rewired**, **non versioning**; **no protocol/hardware**; range resta `IsValidPreset`. `tests\UnitTests` (xUnit net472) **13 test**; totale **35 verdi** su `tests\ProtocolTests`+`tests\UnitTests`+`HidaEQ.sln`. 
   - **Coinvolti subagenti (read-only, non modificano)**: `usb-engineer`, `security-reviewer`, `qa-engineer`, `csharp-architect` su **P1,P2,P6,P8,P9,P11,P12** ? patch minime proposte + verifica (simulatore + `Category=Hardware` + smoke manuale). 
