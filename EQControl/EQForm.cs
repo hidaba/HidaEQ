@@ -57,9 +57,7 @@ public class EQForm : Form
 
 	private bool isConnect = false;
 
-	private uint receiveLinesCount = 0u;
 
-	private uint sendLinesCount = 0u;
 
 	private para cur_para = new para();
 
@@ -74,7 +72,6 @@ public class EQForm : Form
 
 	private const int VolumeMaxRaw = 80;
 
-	private int cur_mode = 1;
 
 	private int max_ch = 2;
 
@@ -88,15 +85,12 @@ public class EQForm : Form
 
 	private int cnt = 0;
 
-	private int write_state = 0;
 
-	private int write_num = 0;
 
 	private byte read_state = 0;
 
 	private byte read_index = 0;
 
-	private byte read_ch = 0;
 
 	private IContainer components = null;
 
@@ -842,8 +836,6 @@ public class EQForm : Form
 	private void Start_writePara()
 	{
 		timer_download.Enabled = true;
-		write_state = 0;
-		write_num = 0;
 	}
 
 	private void timer_download_Tick(object sender, EventArgs e)

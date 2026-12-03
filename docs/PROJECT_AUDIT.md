@@ -113,7 +113,7 @@ EQControl.Properties\          Resources/Settings (stub decompilati)
 | P7 | Media | **RISOLTO** — `DataReceived` valida header, LEN, trailer, opcode e payload atteso prima di `Data_deal`; frame corti/corretti vengono scartati | `EQForm.IsValidResponseFrame` |
 | P8 | Bassa | `timer_upload` case 10 imposta `Interval=2000` ma poi il default lo disabilita — l'ultimo step (GetEditMode) attende 2 s prima di chiudere il sync | `EQForm.cs:1423-1433` |
 | P9 | Bassa | Parziale — `lsend` non ha ancora bound/coalescing, ma ora **tutti** i frame passano da un unico punto (`QueueFrame`) con validazione; heartbeat/Get non aggirano più la coda | `EQForm.QueueFrame` / `timer1_Tick` |
-| P10 | Bassa | 6 warning CS0414 (campi assegnati mai usati: `receiveLinesCount`, `sendLinesCount`, `cur_mode`, `write_state`, `write_num`, `read_ch`) | `EQForm.cs` |
+| P10 | Bassa | **RISOLTO (2026-12-03)** � 6 warning CS0414 (campi privati assegnati mai letti) rimossi; **ora 0 warning**; `cur_para.cur_mode` (diverso, usato) intatto | `EQForm.cs` |
 | P11 | Bassa | Persistenza preset in formato testo custom ("Para Save": hex + dec + data), senza versioning né validazione robusta (`StringToByte` su input corrotto → eccezione) | `EQForm.cs:1201+` |
 | P12 | Info | `EQBar` usa polling `Timer` (debounce implicito) invece di eventi; moltiplicato ×124 istanze = ~1240 tick/s — consolidare (vedi skill `performance-optimization`) | `EQBar.cs:78`, `GEQ.cs:39-43` |
 | P13 | Bassa | **RISOLTO** — rimosso il secondo ciclo `SetMute` in `timer_download_Tick` | `EQForm.cs` |

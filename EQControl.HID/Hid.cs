@@ -229,7 +229,8 @@ public class Hid
 					}, intPtr2, fDeleteOld: false);
 					if (SetupDiGetDeviceInterfaceDetail(intPtr, ref deviceInterfaceData, intPtr2, requiredSize, ref requiredSize, null))
 					{
-						deviceList.Add(Marshal.PtrToStringAuto((IntPtr)((int)intPtr2 + 4)));
+						// P3: no 32-bit pointer truncation; use IntPtr arithmetic (correct on x86 and x64).
+						deviceList.Add(Marshal.PtrToStringAuto(IntPtr.Add(intPtr2, 4)));
 					}
 					Marshal.FreeHGlobal(intPtr2);
 				}

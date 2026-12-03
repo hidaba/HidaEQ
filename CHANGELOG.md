@@ -27,6 +27,12 @@ versioning [Semantic Versioning](https://semver.org/lang/it/) (vedi [docs/RELEAS
 ### Added
 
 
+
+- **2026-12-03 (fase 3) — "prosegui": safe subset aperto `PROJECT_AUDIT`**:
+  - **P10 RISOLTO**: rimossi 6 campi privati `EQForm` assegnati-mai-letti (`receiveLinesCount`,`sendLinesCount`,`cur_mode`,`write_state`,`write_num`,`read_ch`) + assegnazioni; `cur_para.cur_mode` (altro, usato) intatto; **0 errori / 0 warning** Debug+Release (era 0 err/6 CS0414); **nessun cambio di comportamento**; app invariata per protocollo. 
+  - **P3 mitigato**: `Hid.GetHidDeviceList` `(int)intPtr2 + 4`?`IntPtr.Add(intPtr2, 4)`; no truncation 32-bit; app resta `Prefer32Bit`; **non verificato su hardware**; **nessun protocollo/frame**; no P/Invoke signature change. 
+  - **Correzione onestà**: in audit `docs/PROJECT_AUDIT.md` **P4,P5,P7,P13,P14,P15,P16 già RISOLTO**; **P9 parziale**; restano aperti **P1,P2,P6,P8,P9,P11,P12** (+P3 ora mitigato; P10 ora risolto). Non si applicano in massa; `P1/P2` (threading + ACK 3-stati) e `P6` (`~HIDInterface`+`Thread.Sleep`) `P11` (preset) `P8/P9/P12` richiedono review hardware + `security-reviewer`+`usb-engineer`+`qa-engineer`. 
+  - Build **0 err/0 warn**; **22 test verdi**; `check`. Docs `PROJECT_AUDIT`. **Niente push/tag; no provider AI; no hardware; no protocol change.**
 - **2026-12-03 (fase 2) — Autorizzazione blocchi + passi successivi**:
   - **Git inizializzato `main`** (PortableGit 2.56.1 user-local `%USERPROFILE%\.git-portable`, officiale verificato, no admin, no push; `safe.directory`; baseline commit; `git diff`); repo-local `user.name/email`; **nessun push/tag/commit automatico**. (`winget Git.Git` richiede admin ? non usato.)
   - **C# LSP verificato NON attivo** (OpenCode reload; no `debug lsp`; no `csharp-ls`); fallback build/analyzer/format/ricerca. 

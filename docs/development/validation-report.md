@@ -204,3 +204,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File '.\scripts\dev\check.ps1
 ## Stato finale fase 2
 - **Superati/verificati**: git init + baseline commit; no push; no PATH di sistema; LSP verificato-assente (fallback); test project + HidaEQ.sln + FrameCodec + **22 test verdi**; formatting nuovo file; baseline app **0 err/6 CS0414**; check; docs/AGENTS/SKILLS/CHANGELOG/TESTING allineati. 
 - **NON eseguito**: push/tag; auto-commit; LSP attivo; rewire codec in EQForm; UnitTests/IntegrationTests/UiTests; **P1–P16 app fix**; hardware; format mass reformat; CI. 
+---
+
+# Fase 3 — prosegui: safe subset P-open + correzioni (2026-12-03)
+
+- **Correzione onestà**: audit ha già **P4,P5,P7,P13,P14,P15,P16 RISOLTO**; **P9 parziale**; **non** 'tutti P1-P16 aperti'. Open: **P1,P2,P6,P8,P9,P11,P12** (+P3 mitigato ora; P10 risolto ora). 
+- **P10 RISOLTO**: EQForm 6 private campi assegnati-mai-letti rimossi (+assegnazioni write_state=0,write_num=0); cur_para.cur_mode intatto; **0 err/0 warn** Debug+Release; **22 test**; no protocol; no behavior change. 
+- **P3 mitigato**: Hid.cs (int)intPtr2+4?IntPtr.Add(intPtr2,4); no truncation; **Prefer32Bit** invariato; **no hardware**; no P/Invoke change. 
+- **NON applicati** (richiedono hardware + reviewer): **P1** cur_para cross-thread, **P2** ACK 3-stati richiesto/inviato/confermato, **P6** ~HIDInterface+Thread.Sleep, **P8** 	imer_upload, **P9** coalescing lsend, **P11** preset validation/versioning, **P12** 124 timer. no protocol/no hardware/no mass. 
+- Build/Release/Test/check verificati. **git commit (no push)**. 
