@@ -26,6 +26,14 @@ versioning [Semantic Versioning](https://semver.org/lang/it/) (vedi [docs/RELEAS
 
 ### Added
 
+
+- **2026-12-03 (fase 2) — Autorizzazione blocchi + passi successivi**:
+  - **Git inizializzato `main`** (PortableGit 2.56.1 user-local `%USERPROFILE%\.git-portable`, officiale verificato, no admin, no push; `safe.directory`; baseline commit; `git diff`); repo-local `user.name/email`; **nessun push/tag/commit automatico**. (`winget Git.Git` richiede admin ? non usato.)
+  - **C# LSP verificato NON attivo** (OpenCode reload; no `debug lsp`; no `csharp-ls`); fallback build/analyzer/format/ricerca. 
+  - **Progetto di test minimo + codec** (safe slice, **non rewired**): `EQControl\Protocol\FrameCodec.cs` (`FrameCodec.Build/TryValidate/IsValid/TryGetPayload`, `A5 5A 21…16`, len/LE/bounds, factory_id=0x21, **nessun protocollo/opcode/hardware**); `HidaEQ.sln`; `tests\ProtocolTests` (xUnit 2.9.3+Microsoft.NET.Test.Sdk 17.11.1+xunit.runner.visualstudio 2.8.2 net472 pinned); `EQControl.csproj <DefaultItemExcludes>tests\**`; `scripts\dev\test.ps1` UNC-safe (`dotnet vstest`, no zero-test-verde, `Category=Hardware`); `test.ps1`. **0 err/6 CS0414 app invariata; 22 test superati.** 
+  - **`dotnet format`** sui nuovi file toccati (exit 0); baseline CS0414/WHITESPACE invariata; no mass reformat. 
+  - **P1–P16 `PROJECT_AUDIT`**: autorizzato ma **non auto-applicato** (no protocol/threading/hardware rewire; verifica hardware mancante; workflow `security-reviewer`+`usb-engineer`+`qa-engineer`+`dotnet-architecture`); **niente fix dichiarati.**
+  - Docs allineati: `AGENTS`,`SKILLS`,`TESTING`,`PROJECT_AUDIT`,`docs/development/*`,`validation-report`. **Niente provider AI toccati; nessuna dipendenza app aggiunta; CI no.**
 - **2026-12-03 — Bootstrap operativo OpenCode (nessun codice applicativo modificato)**:
   - **Toolchain verificata + SDK**: inventario reale (Windows/PS5.1, share UNC, niente git, niente VS/MSBuild);
     `.NET SDK 10.0.301` **user-local** `%USERPROFILE%\.dotnet` installato con autorizzazione da fonte ufficiale

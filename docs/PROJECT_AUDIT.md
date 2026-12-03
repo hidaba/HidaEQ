@@ -14,7 +14,7 @@
 | Scopo | Controllo via USB HID di un equalizzatore grafico digitale 4 canali / 31 bande con DSP integrato |
 | Origine del codice | Codice **decompilato** (naming stile ILSpy: `glob_para`, `fre_str`, `sendpara2`, strutture `switch` espanse), copyright originale 2020 |
 | Stato attuale | In corso di modernizzazione: tema scuro `UIStyle.cs`, UI in italiano, `MessageBoxForm` personalizzata |
-| Repository git | **Assente** (la cartella non è un repo git) — raccomandata inizializzazione |
+| Repository git | **Inizializzato `main` 2026-12-03** (baseline+bootstrap; **nessun push**; al momento audit: assente) |
 
 ## 2. Piattaforma e versioni
 
@@ -75,6 +75,8 @@ EQControl.HID\                 (namespace EQControl.HID — trasporto)
 EQControl.Properties\          Resources/Settings (stub decompilati)
 ```
 
+> **2026-12-03 (bootstrap fase 2):** aggiunto progetto di test minimo `tests\ProtocolTests` + `HidaEQ.sln` + codec puro `EQControl\Protocol\FrameCodec.cs` (**non rewired**; app invariata; baseline 0 err/6 CS0414; 22 test verdi). Limiti sotto invariati.
+
 **Accoppiamento critico**: `EQForm` costruisce direttamente i byte dei pacchetti e parla con `ClassDataProcess`. Non esiste un livello "protocollo" separato, né interfacce testabili, né simulatore.
 
 ## 6. Dispositivo e protocollo USB (sintesi — dettaglio in `docs/usb/`)
@@ -127,7 +129,7 @@ Compilazione completata.  Errori: 0  Avvisi: 6 (CS0414)
 Output: bin\Debug\net472\]-[iDaEQ.exe   (tempo ~3,2 s, restore OK su UNC)
 ```
 
-- **Test automatici: assenti** (nessun progetto di test, nessun framework installato). Baseline test = N/A.
+- **Test automatici**: progetto minimo `tests\ProtocolTests` + `HidaEQ.sln` (xUnit,net472); codec `FrameCodec` non rewired; baseline app invariata; 22 test verdi (2026-12-03).
 - Nessun `.sln`: raccomandata creazione soluzione con progetto app + futuri progetti test.
 - `dotnet format` disponibile via SDK 10.
 

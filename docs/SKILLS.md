@@ -57,7 +57,7 @@
 | `csharp-development` | C# idiomatico su net472/Lang14 in questo progetto; deferisce matrice a `csharp-expert` |
 | `dotnet-build` | SDK/restore/build/diagnostica/warning/artifact su toolchain rilevata; `scripts/dev/build.ps1`,`restore.ps1`,`check.ps1`; baseline CS0414; UNC/MOTW; `]-[iDaEQ` |
 | `csharp-debugging` | riproduzione/eccezioni/stack/diagnosi verificabile; no silenziamento; `debugging-diagnostics`; no LSP non verificato |
-| `csharp-testing` | test operatività; **nessun test project**; no verde con zero test; `exit 2`; `automated-testing`; `Category=Hardware` |
+| `csharp-testing` | test operatività; **progetto minimo `tests\ProtocolTests` + `HidaEQ.sln` + `FrameCodec`** (xUnit,net472,non rewired; 22 test verdi; no hardware); no verde con zero test; `exit 2`; `automated-testing`; `Category=Hardware` |
 | `csharp-architecture` | separazione/contratti/DI/refactoring incrementale; no rewrite; `dotnet-architecture` |
 | `dotnet-dependencies` | NuGet/transitive/audit/licenze/feed/tool pinned; `System.Resources.Extensions 8.0.0`; `.config/dotnet-tools.json`; no auto-update |
 | `csharp-code-review` | review read-only correctness/null/concorrenza/leak/perf/API breaking; esito APPROVATO/CON RISERVE/RESPINTO |

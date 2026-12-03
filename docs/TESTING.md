@@ -1,9 +1,7 @@
 # TESTING — Strategia di test
 
-> **Stato attuale (2026-11-28): nessun test automatico** — zero progetti di test, nessun framework installato
-> (baseline [PROJECT_AUDIT.md](PROJECT_AUDIT.md) §9). Skill di riferimento: `automated-testing`.
-> Il primo passo della roadmap è l'**estrazione del codec** (passo 1 di [ARCHITECTURE.md](ARCHITECTURE.md) §5):
-> finché i frame sono costruiti dentro `EQForm`, non esiste superficie testabile senza hardware.
+> **Stato reale (2026-12-03):** progetto di test minimo **	ests\ProtocolTests** (xUnit, net472) su **HidaEQ.sln**; EQControl\Protocol\FrameCodec.cs codec puro (additivo, **non ancora rewired** in EQForm). .\scripts\dev\test.ps1 / 	ools\run-tests.ps1. Baseline **0 errori, 6 CS0414** app invariata. **Test HARDWARE esclusi**; no Save/Reload. (Piano esteso sotto.)
+
 
 ## 1. Piramide dei test per questo progetto
 

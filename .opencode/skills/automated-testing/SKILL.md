@@ -1,6 +1,6 @@
 ---
 name: Automated Testing for HidaEQ
-description: Testing strategy and setup for the HidaEQ repo (currently zero tests). Activate when creating test projects or HidaEQ.sln test layout, writing xUnit tests for the frame codec / para round-trip / dB conversions / preset files / command queue, mocking IEqTransport with NSubstitute, measuring coverage with Coverlet, tagging hardware-dependent tests, benchmarking with BenchmarkDotNet, or UI-testing WinForms with FlaUI.
+description: Testing strategy and setup for the HidaEQ repo (2026-12-03: minimal tests\ProtocolTests + HidaEQ.sln + FrameCodec; see csharp-testing). Activate when creating test projects or HidaEQ.sln test layout, writing xUnit tests for the frame codec / para round-trip / dB conversions / preset files / command queue, mocking IEqTransport with NSubstitute, measuring coverage with Coverlet, tagging hardware-dependent tests, benchmarking with BenchmarkDotNet, or UI-testing WinForms with FlaUI.
 ---
 
 # Automated Testing — HidaEQ

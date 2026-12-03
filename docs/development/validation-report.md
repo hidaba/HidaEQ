@@ -173,3 +173,34 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File '.\scripts\dev\check.ps1
 **Non** dichiarare completato con build/test rossi; **non** dichiarare successo con zero test; **non** push/publish; **non** toccare provider AI; **non** comandi hardware senza autorizzazione. 
 
 *Dettaglio ambiente: `docs/development/environment.md`. Strumenti: `docs/development/tools.md`. Runbook: `docs/development/runbooks.md`.*
+
+---
+
+# Fase 2 — Autorizzazione blocchi + passi successivi (2026-12-03)
+
+> Utente: «autorizzo i blocchi e prosegui con i passi prossimi proposti». **Nessun push. Niente modifiche protocollo/hardware. Nessuna verifica hardware.**
+
+## A. Git (blocco 1) — ESEGUITO
+- git assente ? **PortableGit 2.56.1** user-local %USERPROFILE%\.git-portable, officiale git-for-windows release v2.56.1.windows.1, **Authenticode=Valid**, 60 MB, **no admin**, no PATH di sistema. winget install Git.Git tentato: **installer richiede amministratore** ? **non eseguito**; sostituito da portable. 
+- git init + main + .gitignore esistente (bin/obj/dist/artifacts/*.user/.vs/logs/pcap + rtifacts/); git config --global --add safe.directory (UNC, hint); user.name/email repo-local neutri (no segreti); core.autocrlf=false. 
+- **Baseline commit 4211526** main + follow-up commit fase 2. **git status pulito dopo commit.** git check-ignore bin/obj/artifacts/.vs OK. **NO push, NO tag, NO commit automatici**; **nessun lavoro preesistente sovrascritto**. 
+
+## B. C# LSP (blocco §LSP) — VERIFICATO, NON ATTIVO
+- opencode reload ? Configuration reloaded. opencode debug sottocomandi gents/config/heap-dump/paths, **no lsp**; opencode debug config **no chiave lsp**; nessun csharp-ls/csharp-language-server/OmniSharp. **C# LSP NON verificato/non attivo; NON si dichiara attivo.** Fallback dotnet build HidaEQ.sln+analyzer Roslyn+dotnet format+ricerca+grep. (OpenCode V2 config lsp esiste ma non funzionante qui.) 
+
+## C. Progetto di test + codec (prossimo passo) — ESEGUITO (safe slice)
+- **EQControl\Protocol\FrameCodec.cs** nuovo, **additivo**: public static class FrameCodec, Build(cmd,payload), TryValidate (magic A5 5A 21, len, trailer  x16, **bounds**, null, oversize), IsValid, TryGetPayload, consts Sync0=0xA5/Sync1=0x5A/FactoryId=0x21/Trailer=0x16. **actory_id=33=0x21,22=0x16,len=payload,LE** verificati su EQForm+docs. **NO rewire in EQForm, NO protocollo modificato, NO opcode, NO hardware.** C#14, #nullable non forzato. 
+- **	ests\ProtocolTests** xUnit net472 pinned; **HidaEQ.sln** (app+test); EQControl.csproj <DefaultItemExcludes>…;tests\**. 
+- dotnet build HidaEQ.sln -c Debug **0 err, 6 CS0414 app invariata**; dotnet vstest (locale) **22 superati / 0 / tot 22**; scripts\dev\test.ps1 UNC-safe **22 OK**; check -SkipFormat -SkipAudit **restore/build/test OK, CHECK PARZIALE/SUPERATO**. dotnet format --include FrameCodec.cs **exit 0**. 
+- scripts\dev\test.ps1 riscritto UNC-safe (dotnet vstest, adapter da UNC CAS ? copia $TEMP, AssemblyName, --TestCaseFilter:, **no zero-test-verde**, Category=Hardware). 
+
+## D. Formattare file toccati (prossimo passo) — ESEGUITO sui nuovi; N/A su app
+- dotnet format --include EQControl\Protocol\FrameCodec.cs --verify-no-changes **exit 0**. Nessun file C# applicativo esistente modificato ? **nessuna riformattazione app**. EQControl.csproj solo <DefaultItemExcludes>. Baseline CS0414×6 + WHITESPACE×3565 preesistenti invariata; **no mass reformat**. 
+
+## E. Resto PROJECT_AUDIT P1–P16 (blocco) — AUTORIZZATO ma NON auto-applicato
+- Non si silenzia/svuota; **non** si correggono in massa EQForm/EQControl.HID, **non** si altera protocollo/threading/HIDInterface/(int)intPtr/catch{}/StopAutoConnect, **non** si verifica hardware. **P1–P16 restano baseline documentata** (docs/PROJECT_AUDIT.md, docs/development/validation-report.md, PROJECT_AUDIT P10 vs CS0414). 
+- **Workflow consigliato (autorizzato, da eseguire separatamente per item con build verde + security-reviewer+usb-engineer+qa-engineer + smoke hardware manuale dove pertinente)**: vedi docs/ARCHITECTURE.md §5 9 passi + dotnet-architecture,security-code-review,synchronous-programming,utomated-testing. **Nessuno di questi fix è da considerarsi fatto.** 
+
+## Stato finale fase 2
+- **Superati/verificati**: git init + baseline commit; no push; no PATH di sistema; LSP verificato-assente (fallback); test project + HidaEQ.sln + FrameCodec + **22 test verdi**; formatting nuovo file; baseline app **0 err/6 CS0414**; check; docs/AGENTS/SKILLS/CHANGELOG/TESTING allineati. 
+- **NON eseguito**: push/tag; auto-commit; LSP attivo; rewire codec in EQForm; UnitTests/IntegrationTests/UiTests; **P1–P16 app fix**; hardware; format mass reformat; CI. 

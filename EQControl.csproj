@@ -16,6 +16,8 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <RootNamespace />
     <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <!-- progetto SDK-style con csproj in root: non includere i progetti di test sotto tests\ -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup />
   <ItemGroup>

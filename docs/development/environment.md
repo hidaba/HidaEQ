@@ -12,7 +12,7 @@
 | Working directory | `\\192.168.1.4\massimo\Repository\HidaEQ` (share UNC, hidden `.config`/`.opencode`) | file server `192.168.1.4`, share `massimo`. |
 | Modalità esecuzione | comandi locali su Windows (NON WSL/container/host remoto) | repo via UNC share; vedi §4 UNC. |
 | Root reale repo | `\\192.168.1.4\massimo\Repository\HidaEQ` | nessun `.git`, nessun `.sln`. |
-| **Git** | **NON installato** (`git` non nel PATH; non in `C:\Program Files\Git`, `C:\Program Files (x86)\Git`, `%LOCALAPPDATA%\Programs\Git`); **repo NON inizializzato** | AGENTS.md §"Repo non ancora sotto git". Mandato: segnalare; **non** `git init` senza verificare. Niente commit automatici. |
+| **Git** | **2.56.1** user-local `%USERPROFILE%\.git-portable\cmd\git.exe` (git-for-windows PortableGit, `Authenticode=Valid`, no admin, no PATH di sistema; `safe.directory` UNC); **repo `main`, nessun push** | repo-local `user.name/email`; **no commit automatici senza richiesta; no push/tag senza autorizzazione**. |
 | **OpenCode** | **v2.4.4**, app desktop `%LOCALAPPDATA%\Programs\ai.opencode.desktop\OpenCode.exe` | CLI `…\ai.opencode.desktop\resources\opencode-cli.exe` (+`opencode-cli.version`=2.4.4); **non nel PATH**. `OPENCODE=1`, `OPENCODE_CLIENT=desktop`, `OPENCODE_SESSION_ID=…`. AGENTS.md cita v2.4.2 (obsoleto). Vedi §5. |
 | **.NET SDK** | **10.0.301** (`dotnet --version`) | NON presente di default su questa macchina (solo runtime). Installato **user-local** `%USERPROFILE%\.dotnet` con autorizzazione (§2). Roslyn/MSBuild integrati. |
 | `dotnet` PATH | `C:\Program Files\dotnet\dotnet.exe` presente ma **senza SDK**; SDK in `%USERPROFILE%\.dotnet\dotnet.exe` | su shell nuova `dotnet build` può colpire la copia senza SDK. Usare `scripts\dev\*` (risolvono automaticamente) o prependere `%USERPROFILE%\.dotnet`. `DOTNET_ROOT` settato in-session dagli script. |
@@ -73,7 +73,7 @@ Tutto via `scripts\dev\` (PowerShell 5.1, root risolta da script, quoting, exit 
 - **6 `CS0414` preesistenti** su `EQControl\EQForm.cs`: `cur_mode`(77,14), `write_state`(91,14), `write_num`(93,14), `sendLinesCount`(62,15), `receiveLinesCount`(60,15), `read_ch`(99,15). Non introdotti da questo bootstrap; **non** silenziati (`.editorconfig` `CS0414=warning`, `docs/PROJECT_AUDIT.md` P10). Incremental senza modifiche → 0 warning.
 - **Non** abilitare `NoWarn`, `-warnaserror`, `#pragma warning disable`, nullable globale, analyzer aggressivi su repo legacy senza piano.
 
-**Test**: **nessun progetto di test**; `dotnet test`/`tools\run-tests.ps1` → **non verde con zero test**; `Category=Hardware` escluso di default; niente auto Save(cmd54)/Reload(cmd53). Vedi `csharp-testing`, `docs/TESTING.md`, skill `automated-testing`, `hardware-simulator`. Smoke hardware-free reale: `tools\usb-simulator.ps1 -SelfTest` (**SELFTEST: PASS**).
+**Test**: **progetto minimo `tests\ProtocolTests` + `HidaEQ.sln`** (xUnit,net472,`FrameCodec`,**non rewired**; `dotnet vstest` UNC-safe); anche `dotnet test`/`tools\run-tests.ps1` → **non verde con zero test**; `Category=Hardware` escluso di default; niente auto Save(cmd54)/Reload(cmd53). Vedi `csharp-testing`, `docs/TESTING.md`, skill `automated-testing`, `hardware-simulator`. Smoke hardware-free reale: `tools\usb-simulator.ps1 -SelfTest` (**SELFTEST: PASS**).
 
 ## 4. Specificità Windows / UNC / PowerShell
 
@@ -100,8 +100,8 @@ Tutto via `scripts\dev\` (PowerShell 5.1, root risolta da script, quoting, exit 
 
 ## 7. Limiti noti / baseline non verdi (non introdotti da questo bootstrap)
 
-- **Nessun git**; repo non inizializzato; niente `git diff`/commit/tag. AGENTS/docs/CHANGELOG vanno versionati quando inizializzato (autorizzazione).
-- **Nessun progetto di test**; **nessuna CI**. 
+- **Git inizializzato `main`** (nessun push); `git diff` disponibile; niente commit automatici senza richiesta; no tag/push. Baseline + bootstrap commit; `docs`/`CHANGELOG` versionati.
+- **Progetto di test minimo** `tests\ProtocolTests` + `HidaEQ.sln` + `EQControl\Protocol\FrameCodec.cs` (xUnit,net472,**non rewired**); **nessuna CI**. 
 - **`dotnet format --verify-no-changes` a livello progetto NON verde sul codice decompilato**: 2026-12-03 → exit 2, **3565 findings `WHITESPACE`** (indentazione mista `space`/`tab`, `\r\n`/`\n`, …), **0 errori non-WHITESPACE**, log `artifacts/dev/format-baseline.log`. `.editorconfig` dice esplicitamente non riformattare in massa; workflow = `dotnet format` **solo sui file toccati**; `format-check` ha flag `-SkipFormat`. **Non** è regressione. Baseline warning CS0414 invariata.
 - **6 warning CS0414** preesistenti.
 - **MOTW/UNC** su `.config\dotnet-tools.json` per `dotnet tool restore`/`tool list` (non bloccante). 

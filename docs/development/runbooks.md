@@ -52,11 +52,11 @@ Registrare esito reale in `docs/development/validation-report.md`. **Non dichiar
 
 ## 4. Test (stato reale + piano)
 
-**Nessun progetto di test.** `tools\run-tests.ps1`/`.\scripts\dev\test.ps1` â†’ "Nessun progetto di test" exit 2; **non verde con zero test.** `docs/TESTING.md`. 
-**Piano (non eseguito)**: creare `HidaEQ.sln`, `tests\ProtocolTests`,`tests\UnitTests`,`tests\IntegrationTests`,`tests\UiTests` (xUnit+NSubstitute+Coverlet+FlaUI, net472), `Category=Hardware` escluso. **Prima estrazione codec** (`csharp-testing`,`dotnet-architecture`,`automated-testing`,`hardware-simulator`). Skill `qa-engineer`. 
-**Smoke hardware-free**: `.\tools\usb-simulator.ps1 -SelfTest` (o `-Mode SelfTest`) â†’ SELFTEST PASS. `tools\usb-packet-decoder.ps1`, `tools\protocol-validator.ps1`. **Verde simulatore â‰  hardware.**
-**Hardware reale**: solo con device + autorizzazione + non-auto Save/Reload + checklist `docs/TESTING.md` + `docs/RELEASE.md`. Qui un device `VID_0483&PID_8462` sembra connesso (read-only); **non** usato.
-
+**Progetto di test minimo**: `HidaEQ.sln` + `tests\ProtocolTests` (xUnit **2.9.3** + `Microsoft.NET.Test.Sdk 17.11.1` + `xunit.runner.visualstudio 2.8.2`, **net472**, pinned, restorato nuget.org); codec puro `EQControl\Protocol\FrameCodec.cs` (**additivo, NON rewired** in `EQForm`; nessun protocollo/opcode/hardware); `EQControl.csproj` `<DefaultItemExcludes>…;tests\**`. 
+`.\scripts\dev\test.ps1 [-Filter 'Category!=Hardware'] [-Hardware]` (build + `dotnet vstest`, **UNC?copia locale**; **exit 2 = nessun test = NON verde**; **nessuna operazione hardware**). Equivalente progetto `docs/TESTING.md` `tools\run-tests.ps1` (`dotnet test`; su UNC net472 adapter puo' non caricarsi ? UNC-safe my script / unità locale). 
+**Risultato reale**: `dotnet build HidaEQ.sln` **0 err / 6 CS0414 app**; `dotnet vstest` **22 superati / 0 non superati**. Baseline app invariata. 
+**NON** indebolire/cancellare test; `Category=Hardware` escluso di default; **no auto Save(cmd54)/Reload(cmd53)**; no frame; no verde con zero test. **Piano esteso non eseguito**: `tests\UnitTests`,`tests\IntegrationTests`,`tests\UiTests` (FlaUI), hardware manuale (`docs/TESTING.md`); estrazione codec **rewired** in `EQForm` + `IEqTransport`/`SimulatedTransport` (`dotnet-architecture`,`automated-testing`,`hardware-simulator`,`csharp-testing`,`qa-engineer`). Skill `csharp-testing`. 
+**Smoke hardware-free**: `.\tools\usb-simulator.ps1 -SelfTest` ? SELFTEST PASS. `tools\usb-packet-decoder.ps1`. **Verde simulatore ? hardware.**
 ## 5. Formattazione / analisi statica
 
 ```powershell
