@@ -2,7 +2,7 @@
 
 > Per sviluppatori e utenti. Ogni voce: **sintomi → diagnosi → rimedio**, con riferimento agli item P1–P12
 > di [PROJECT_AUDIT.md](PROJECT_AUDIT.md) quando rilevante. Utility citate: dettagli in TOOLS.md.
-> Skill utile: `debugging-diagnostics`, `usb-communication`.
+
 
 ## Indice rapido
 
@@ -121,7 +121,7 @@ disposti / form in chiusura; `Dispose` non copre `CDProcess` (audit §4: nessun 
 
 **Rimedi**: immediato → scollegare a app chiusa, oppure riaprire l'app (nessun danno al device: i Set sono
 fire-and-forget). Fix code: guardia `IsDisposed`/try-catch attorno alle `Invoke` dei callback e dispose di
-`CDProcess` in `EQForm.Dispose` (skill `asynchronous-programming`).
+`CDProcess` in `EQForm.Dispose` .
 
 ## 8. CPU alta
 
@@ -134,7 +134,7 @@ fire-and-forget). Fix code: guardia `IsDisposed`/try-catch attorno alle `Invoke`
 PerfView per stack (`timer1_Tick`, `Hid.OpenDevice`) — dettagli in [PERFORMANCE.md](PERFORMANCE.md).
 
 **Rimedi**: > 5 % idle costante → verificare se il processo è scollegato da ore (handle leak §3 amplifica
-l'enumerazione); consolidare i timer EQBar in un unico timer condiviso (skill `performance-optimization`);
+l'enumerazione); consolidare i timer EQBar in un unico timer condiviso ;
 backoff del reconnect (500 ms → 1–2 s dopo N tentativi). **Non** toccare le cadenze di protocollo
 (20/50/220/500 ms) senza analisi: sono verificate sul device.
 

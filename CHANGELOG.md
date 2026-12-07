@@ -87,8 +87,8 @@ versioning [Semantic Versioning](https://semver.org/lang/en/) (see [docs/RELEASE
   UNC-safe **35 passed / 0 failed / 0 skipped** (tests\ProtocolTests **22** + tests\UnitTests **13**,
   net472; **2 projects OK**; test build 0 err/0 warn; no hardware tests; no device operations; **not
   green with zero tests**); no Save(cmd54)/Reload(cmd53)/firmware; no protocol change; no push.
-  Honest baseline: docs/skills cite **0 err/6 CS0414** but **P10 resolved** and actual build **0/0**;
-  docs/skills say **zero tests** but repo has **2 test projects**; measured result not declared.
+  Honest baseline: previous docs cited **0 err/6 CS0414** but **P10 resolved** and actual build **0/0**;
+  previous docs said **zero tests** but repo has **2 test projects**; measured result not declared.
 
 ### Changed
 

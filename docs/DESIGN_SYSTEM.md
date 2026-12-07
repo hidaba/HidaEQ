@@ -101,7 +101,7 @@ senza disporre la precedente → leak GDI in sessioni lunghe ([TROUBLESHOOTING.m
 | `pictureBox1` | brand mark disegnato (`]-[iDaEQ` / `CONTROL // 31 BAND`) se manca `logo.bmp` |
 | MessageBoxForm | dialog temizzata per conferme distruttive ([UI_GUIDELINES.md](UI_GUIDELINES.md)) |
 
-### Pianificati (skill owner tra parentesi)
+### Pianificati
 | Componente | Spec una riga |
 |---|---|
 | `TileCard` | card base della bento-grid: radius 10, padding 12, titolo `FontBold`, contenuto slot (`tile-dashboard`) |
