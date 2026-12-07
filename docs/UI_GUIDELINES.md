@@ -2,7 +2,6 @@
 
 > Regole di interazione e copy per l'app. Token visivi: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 > Vincoli di protocollo (niente ACK, coda 50 pkt/s): [usb/PROTOCOL.md](usb/PROTOCOL.md) e [ARCHITECTURE.md](ARCHITECTURE.md) ADR-003.
-> Skill: `ui-ux-accessibility`, `modern-desktop-ui`, `parametric-equalizer`.
 
 ## 1. Convenzioni di copy (italiano)
 

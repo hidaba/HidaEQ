@@ -46,4 +46,4 @@ codice host). Conseguenze e contromisure:
 ## Log degli errori (requisito)
 
 Ogni errore deve essere loggato con: timestamp, direzione, cmd, frame esadecimale completo (64 byte),
-codice errore, stato della macchina di connessione. Vedi skill `debugging-diagnostics` e `docs/TROUBLESHOOTING.md`.
+codice errore, stato della macchina di connessione. Vedi [TROUBLESHOOTING.md](../TROUBLESHOOTING.md).

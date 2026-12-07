@@ -1,110 +1,121 @@
 # HidaEQ (]-[iDaEQ)
 
-Applicazione desktop **WinForms** (.NET Framework 4.7.2) per il controllo via **USB HID** di un
-**equalizzatore grafico digitale a 4 canali / 31 bande con DSP integrato**. Interfaccia in **italiano**,
-tema **scuro** moderno. Il progetto è la modernizzazione in corso di un'app legacy decompilata (© 2020).
+Desktop **WinForms** application (.NET Framework 4.7.2) that controls a **4-channel / 31-band digital
+graphic equalizer with built-in DSP** over **USB HID**. Italian interface, modern **dark** theme. The
+project is the ongoing modernization of a legacy decompiled app (© 2020).
 
-> 📷 *[screenshot: inserire qui `docs/img/screenshot-main.png` — finestra principale con EQ 31 bande,
-> card INGRESSO/USCITE/Memorie, tema dark UIStyle]*
+![HidaEQ main window](docs/img/screenshot-main.png)
 
-## Funzionalità (dal codice reale)
+## Features (from the actual code)
 
-- **EQ grafico 31 bande ISO** (20 Hz – 20 kHz) **× 4 canali**, gain ±12 dB con step 0,2 dB
-- **Volumi** ingresso e 4 uscite: ±40 dB, step 0,5 dB
-- **Mute** per canale (ATTIVO/MUTO) e **BYPASS** EQ globale
-- **BBE** on/off (exciter armonico/linearizzazione di fase — [DSP_REFERENCE.md](docs/DSP_REFERENCE.md))
-- **Delay** per canale e **crossover LP/HP** per canale (unità ⚠️ da confermare su hardware)
-- **Link canali** ("Tutti i canali": modifica congiunta dei 4 canali)
-- **Preset su dispositivo**: salva/richiama slot, ripristino default (sempre con conferma utente)
-- **Preset su PC**: export/import in formato testo "Para Save" (165 byte)
-- **Connessione automatica** con heartbeat (~220 ms), riconnessione (500 ms) e **sincronizzazione completa**
-  dei parametri alla connessione e dopo ogni richiamo preset
+- **31-band ISO graphic EQ** (20 Hz – 20 kHz) **× 4 channels**, gain ±12 dB in 0.2 dB steps
+- **Input and 4 output volumes**: ±40 dB, 0.5 dB steps
+- **Mute** per channel (ON/MUTED) and global EQ **BYPASS**
+- **BBE** on/off (harmonic exciter / phase linearization — [DSP_REFERENCE.md](docs/DSP_REFERENCE.md))
+- **Delay** per channel and **LP/HP crossover** per channel (units ⚠️ to be confirmed on hardware)
+- **Channel link** ("All channels": edit all 4 channels together)
+- **Freehand draw**: press and drag a fader to paint the curve across the bands it crosses
+- **Smooth drag (MORBIDO)**: `Shift` or the toolbar toggle spreads the drag delta to neighbouring bands
+  with a cosine bell weight; radius adjustable with the mouse wheel (0–10) or a numeric selector
+- **Undo / Redo**: snapshot history (up to 50 states, committed once per significant gesture) with
+  toolbar buttons and `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`
+- **Azzera (flatten)**: one click brings the whole active curve to 0 dB with a smooth transition;
+  double-click a fader to reset that single band to 0 dB instantly
+- **Amount**: −100 %…+200 % slider scaling the base curve (effective = clamp(base·amount/100));
+  0 % flat, −100 % inverted; preset files stay backward compatible
+- **A/B slots**: two independent 4×31 matrices with a short crossfade and copy between slots
+- **Smooth transitions**: preset recall (250 ms) and A/B switch (140 ms), ease-in-out interpolated
+- **Catmull-Rom response curve** overlaid behind the faders (semi-transparent boost/cut fill against
+  the 0 dB line, dimmed while bypass is active)
+- **Device presets**: save/recall slots and factory restore — always with explicit user confirmation
+- **PC presets**: export/import in the text "Para Save" format (165 bytes)
+- **Automatic connection** with heartbeat (~220 ms), reconnect (500 ms) and **full parameter sync** on
+  connection and after every preset recall
 
 ## Quick start
 
 ```powershell
-# requisiti: Windows 10+, .NET SDK 10 (o MSBuild VS2022), runtime .NET Framework 4.7.2+
-Set-Location '\\192.168.1.4\massimo\Repository\HidaEQ'   # oppure il tuo clone
-dotnet build EQControl.csproj -c Debug                   # baseline: 0 errori, 6 warning CS0414 noti
-& '.\bin\Debug\net472\]-[iDaEQ.exe'                      # notare il quoting: nome assembly "]-[iDaEQ"
+# requirements: Windows 10+, .NET SDK 10 (or VS2022 MSBuild), .NET Framework 4.7.2+ runtime
+Set-Location 'C:\path\to\HidaEQ'          # or your clone
+dotnet build EQControl.csproj -c Debug    # baseline: 0 errors, 6 known CS0414 warnings
+& '.\bin\Debug\net472\]-[iDaEQ.exe'       # mind the quoting: assembly name is "]-[iDaEQ"
 ```
 
-Collegare l'EQ via USB **prima o dopo** l'avvio (la riconnessione è automatica). Nessuna installazione,
-nessun driver: HID nativo di Windows. Dettagli completi: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Connect the EQ via USB **before or after** starting the app (reconnection is automatic). No installation,
+no driver: native Windows HID. Full details: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-## Hardware supportato
+## Supported hardware
 
 | | |
 |---|---|
-| Device | Equalizzatore/processor DSP USB HID, 4 ch / 31 bande |
-| VID / PID | `0x0483` (STMicroelectronics) / `0x8462` — MCU famiglia STM32 ⚠️ (ipotesi) |
-| Report HID | 64 byte, report ID 0; frame proprietario `A5 5A 21 <cmd> <len> <payload> 16` |
-| OS | Windows 10/11 x64 (processo 32-bit), .NET Framework 4.7.2+ |
-| Driver | nessuno (HID inbox) · Permessi: utente standard |
+| Device | USB HID DSP equalizer/processor, 4 ch / 31 bands |
+| VID / PID | `0x0483` (STMicroelectronics) / `0x8462` — STM32-family MCU ⚠️ (hypothesis) |
+| HID report | 64 bytes, report ID 0; proprietary frame `A5 5A 21 <cmd> <len> <payload> 16` |
+| OS | Windows 10/11 x64 (32-bit process), .NET Framework 4.7.2+ |
+| Driver | none (inbox HID) · permissions: standard user |
 
-Compatibilità e varianti: [docs/DEVICE_COMPATIBILITY.md](docs/DEVICE_COMPATIBILITY.md).
+Variants and compatibility notes: [docs/DEVICE_COMPATIBILITY.md](docs/DEVICE_COMPATIBILITY.md).
 
 ### ⚠️ Disclaimer
 
-- Il protocollo in `docs/usb/` è stato **ricostruito per analisi statica del codice decompilato** ed è in
-  attesa di verifica con capture su hardware reale: le voci marcate ⚠️/❓ sono **ipotesi, non fatti**.
-- Progetto fornito "così com'è", **a proprio rischio**: software non ufficiale, nessuna relazione con il
-  produttore hardware. Nessuna garanzia sul dispositivo.
-- Policy di sicurezza: i comandi a scrittura di memoria (`Save` cmd 54, `Reload` factory cmd 53) sono
-  **esclusi da ogni automazione** e richiedono conferma esplicita dell'utente; nessun opcode non documentato
-  viene mai inviato.
+- The protocol documented in `docs/usb/` was **reconstructed by static analysis of the decompiled code**
+  and awaits verification with captures on real hardware: entries marked ⚠️/❓ are **hypotheses, not facts**.
+- Provided "as is", **at your own risk**: unofficial software, no affiliation with the hardware
+  manufacturer. No warranty on the device.
+- Safety policy: memory-writing commands (`Save` cmd 54, factory `Reload` cmd 53) are **excluded from any
+  automation** and require explicit user confirmation at runtime; undocumented opcodes are never sent.
 
-## Mappa del repository
+## Repository layout
 
 ```text
 HidaEQ\
-├── EQControl.csproj        progetto SDK-style: net472, LangVersion 14, Prefer32Bit, WinExe "]-[iDaEQ"
-├── EQControl\              UI e logica (EQForm, GEQ/EQBar, para, UIStyle, MessageBoxForm, …)
-├── EQControl.HID\          trasporto USB HID (Hid.cs P/Invoke, HIDInterface, ClassDataProcess)
-├── Properties\ · EQControl.Properties\   AssemblyInfo (1.0.0.0), risorse
-├── docs\                   documentazione di progetto
-│   ├── PROJECT_AUDIT.md    stato, problemi noti P1–P16, baseline build
-│   ├── ARCHITECTURE.md     as-is/to-be e piano di migrazione
-│   ├── DEVELOPMENT.md      setup, convenzioni, workflow obbligatorio
+├── EQControl.csproj        SDK-style project: net472, LangVersion 14, Prefer32Bit, WinExe "]-[iDaEQ"
+├── EQControl\              UI and logic (EQForm, GEQ/EQBar, BandSlider, EqHistory, EqCurveMath, …)
+├── EQControl.HID\          USB HID transport (Hid.cs P/Invoke, HIDInterface, ClassDataProcess)
+├── tests\                  xUnit tests (ProtocolTests, UnitTests) + HidaEQ.sln
+├── docs\                   project documentation
+│   ├── PROJECT_AUDIT.md    status, known issues P1–P16, build baseline
+│   ├── ARCHITECTURE.md     as-is/to-be and incremental migration plan
+│   ├── DEVELOPMENT.md      setup, conventions, mandatory workflow, absolute safety rules (§9)
 │   ├── DEVICE_COMPATIBILITY.md · DSP_REFERENCE.md · DESIGN_SYSTEM.md · UI_GUIDELINES.md
-│   ├── TESTING.md · TROUBLESHOOTING.md · RELEASE.md · PERFORMANCE.md
-│   └── usb\                protocollo: PROTOCOL, COMMANDS, PACKETS, DEVICE, ERROR_CODES, CAPTURE_ANALYSIS
-├── tools\                  utility PowerShell (build, test, scansione USB, simulatore, qualità, release…)
-└── .opencode\              skills\ e agents\ per l'ambiente OpenCode
+│   ├── TESTING.md · TROUBLESHOOTING.md · RELEASE.md · PERFORMANCE.md · TOOLS.md
+│   └── usb\                protocol: PROTOCOL, COMMANDS, PACKETS, DEVICE, ERROR_CODES, CAPTURE_ANALYSIS
+├── tools\                  PowerShell utilities (build, test, USB scan, simulator, quality, release…)
+├── scripts\dev\            dev wrappers (doctor, restore, build, test, format, audit, check, publish)
+├── CHANGELOG.md            Keep a Changelog history
+└── LICENSE                 Apache License 2.0
 ```
 
-## Documentazione completa
+## Documentation
 
-- [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md) — audit del repository, problemi noti P1–P16, baseline
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — architettura as-is/to-be e piano di migrazione
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — setup, convenzioni, workflow obbligatorio
-- [docs/DEVICE_COMPATIBILITY.md](docs/DEVICE_COMPATIBILITY.md) — varianti hardware e compatibilità
-- [docs/DSP_REFERENCE.md](docs/DSP_REFERENCE.md) — teoria DSP, conversioni raw↔dB, curve
-- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md) — UI e accessibilità
-- [docs/TESTING.md](docs/TESTING.md) — strategia di test e roadmap
-- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — diagnosi dei problemi frequenti
-- [docs/TOOLS.md](docs/TOOLS.md) — le 18 utility PowerShell (uso, exit code, limiti)
-- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — profiling, leak, stabilità
-- [docs/RELEASE.md](docs/RELEASE.md) — build Release, packaging, checklist
-- [docs/PLUGINS.md](docs/PLUGINS.md) — MCP, LSP e plugin di OpenCode
-- [docs/SKILLS.md](docs/SKILLS.md) — skill e agenti specializzati
-- [docs/IMPLEMENTATION_REPORT.md](docs/IMPLEMENTATION_REPORT.md) — report di implementazione dell'ambiente
-- [docs/usb/](docs/usb/) — protocollo USB (PROTOCOL, COMMANDS, PACKETS, DEVICE, ERROR_CODES, CAPTURE_ANALYSIS)
+- [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md) — repository audit, known issues P1–P16, build baseline
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — as-is/to-be architecture and migration plan
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — setup, conventions, mandatory workflow, safety rules
+- [docs/DEVICE_COMPATIBILITY.md](docs/DEVICE_COMPATIBILITY.md) — hardware variants and compatibility
+- [docs/DSP_REFERENCE.md](docs/DSP_REFERENCE.md) — DSP theory, raw↔dB conversions, curves
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [docs/UI_GUIDELINES.md](docs/UI_GUIDELINES.md) — UI tokens and UX rules
+- [docs/TESTING.md](docs/TESTING.md) — test strategy and roadmap
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — common problems and diagnosis
+- [docs/TOOLS.md](docs/TOOLS.md) — the 18 PowerShell utilities (usage, exit codes, limits)
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — profiling, leaks, stability
+- [docs/RELEASE.md](docs/RELEASE.md) — Release build, packaging, checklist
+- [docs/usb/](docs/usb/) — USB protocol (PROTOCOL, COMMANDS, PACKETS, DEVICE, ERROR_CODES, CAPTURE_ANALYSIS)
 
-## Sviluppo
+## Development
 
-- Punto di ingresso: **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** (prerequisiti, build, workflow in 14 step,
-  convenzioni LangVersion 14 su net472, simulatore per sviluppo senza hardware).
-- Architettura e piano di refactoring incrementale: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-- Regole per agenti AI: `AGENTS.md` (regole assolute su hardware e sicurezza incluse).
-- Test: oggi **assenti** — strategia e roadmap in [docs/TESTING.md](docs/TESTING.md).
-- Release: processo e checklist in [docs/RELEASE.md](docs/RELEASE.md); storico in
-  [CHANGELOG.md](CHANGELOG.md).
+- Entry point: **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** (prerequisites, build, 14-step workflow,
+  LangVersion 14 on net472, simulator for hardware-free development).
+- Architecture and incremental refactoring plan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Absolute hardware/safety rules: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) §9.
+- Tests: 53 unit tests, green — `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev\test.ps1`
+  (strategy in [docs/TESTING.md](docs/TESTING.md)).
+- Release process and checklist: [docs/RELEASE.md](docs/RELEASE.md); history in [CHANGELOG.md](CHANGELOG.md).
 
-## Licenza e stato
+## License
 
-Codice originale **decompilato** © 2020 degli autori dell'app `]-[iDaEQ` (licenza originale non dichiarata
-nel binario). Il lavoro di modernizzazione (tema dark `UIStyle`, localizzazione italiana, `MessageBoxForm`,
-documentazione, tooling) è in corso e tracciato in [CHANGELOG.md](CHANGELOG.md). Questo repository è
-distribuito a scopo di studio/interoperabilità con hardware posseduto legittimamente; verificare i diritti
-prima di qualsiasi ridistribuzione.
+- The modernization work in this repository (dark `UIStyle` theme, Italian localization,
+  `MessageBoxForm`, custom controls, documentation, tooling) is licensed under the
+  **Apache License 2.0** — see [LICENSE](LICENSE).
+- The original decompiled application code © 2020 by the authors of `]-[iDaEQ` shipped without a declared
+  license in the binary; it is included for study and interoperability with legitimately owned hardware.
+  Verify your rights before any redistribution.

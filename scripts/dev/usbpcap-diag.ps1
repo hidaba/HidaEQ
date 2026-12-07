@@ -7,7 +7,7 @@
 .DESCRIPTION
     Stampa stato servizio `USBPcap`, PnP, `USBPcapCMD` extcap (version/interfaces/dlts), device node `\\.\`, root hub.
     NON avvia capture; NON invia nulla al device; NON `sc.exe start`; NON `-I`; NON driver/firmware. Solo lettura.
-    Syntax Context7 `/desowin/usbpcap`. Lanciare elevato.
+    Sintassi verificata (`/desowin/usbpcap`). Lanciare elevato.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File "\\192.168.1.4\massimo\Repository\HidaEQ\scripts\dev\usbpcap-diag.ps1"

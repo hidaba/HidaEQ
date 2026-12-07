@@ -14,7 +14,7 @@ usano `dotnet`, P/Invoke su `hid.dll`/`setupapi.dll` e le API Win32 disponibili 
 | PowerShell 5.1 (Windows PowerShell) | Gli script sono **ASCII-only**: non contengono caratteri accentati né em-dash, perché PS 5.1 legge i file senza BOM come ANSI e corromperebbe le stringhe. |
 | .NET SDK 10.x | Serve `dotnet build`, `dotnet format`, `dotnet list package`. Il target resta **net472**. |
 | Execution policy | Se gli script sono bloccati: `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\<nome>.ps1 ...` |
-| Repository su share UNC | Supportato (`\\server\share\...`). Nota: lo shim `opencode` non parte con cwd UNC; `environment-doctor` lo esegue da `%TEMP%`. |
+| Repository su share UNC | Supportato (`\\server\share\...`). Nota: `environment-doctor` viene eseguito da `%TEMP%` per compatibilità UNC. |
 
 ## Convenzione dei codici di uscita
 
@@ -41,7 +41,7 @@ usano `dotnet`, P/Invoke su `hid.dll`/`setupapi.dll` e le API Win32 disponibili 
 
 | Script | Cosa fa | Hardware | Exit | Esempio |
 |---|---|---|---|---|
-| `project-audit.ps1` | Inventario repo: TFM, LangVersion, OutputType, AssemblyName, NuGet, LOC per cartella, presenza `.opencode`/`docs`/`tools`/`tests`, stato git. | no | 0 ok, 2 avvisi (git/test mancanti), 1 errore | `.\tools\project-audit.ps1` |
+| `project-audit.ps1` | Inventario repo: TFM, LangVersion, OutputType, AssemblyName, NuGet, LOC per cartella, presenza `docs`/`tools`/`tests`, stato git. | no | 0 ok, 2 avvisi (git/test mancanti), 1 errore | `.\tools\project-audit.ps1` |
 | `build-project.ps1` | `dotnet build` Debug/Release con riepilogo errori/warning ed esito. | no | 0 build ok, 1 build fallita | `.\tools\build-project.ps1 -Configuration Release` |
 | `run-tests.ps1` | Esegue i test escludendo `Category=Hardware`; con `-Hardware` include i test che richiedono il device. Se non esiste un progetto di test stampa le istruzioni. | solo con `-Hardware` | 0 ok, 1 test falliti, 2 nessun progetto di test | `.\tools\run-tests.ps1` |
 | `code-quality.ps1` | `dotnet format --verify-no-changes` (default) oppure `-Fix`; opzionale `-WarnAsError` per la build. | no | 0 pulito, 1 violazioni/build fallita | `.\tools\code-quality.ps1` |
@@ -88,7 +88,7 @@ ed è indicativa, non una calibrazione. Vedi `docs/DSP_REFERENCE.md`.
 | Script | Cosa fa | Hardware | Exit | Esempio |
 |---|---|---|---|---|
 | `release-build.ps1` | Build Release, verifica exe, legge versione, calcola SHA256; con `-Package` crea `dist\HidaEQ-v<versione>-win.zip`. Se il repo è git e il working tree è sporco si ferma (salvo `-Force`). **Non pubblica nulla.** | no | 0 ok, 1 errore | `.\tools\release-build.ps1 -Package` |
-| `environment-doctor.ps1` | Tabella PASS/WARN/FAIL per SDK, .NET Framework, git, Wireshark/USBPcap, PerfView, 18 utility, docs, manifest tool .NET, device EQ, OpenCode; `-Build` aggiunge la build smoke. | no | 0 ok, 3 solo warning, 1 failure | `.\tools\environment-doctor.ps1 -Build` |
+| `environment-doctor.ps1` | Tabella PASS/WARN/FAIL per SDK, .NET Framework, git, Wireshark/USBPcap, PerfView, 18 utility, docs, manifest tool .NET, device EQ; `-Build` aggiunge la build smoke. | no | 0 ok, 3 solo warning, 1 failure | `.\tools\environment-doctor.ps1 -Build` |
 
 ## Esiti verificati (baseline ambiente attuale)
 

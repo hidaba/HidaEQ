@@ -1,6 +1,6 @@
 # PERFORMANCE — Budget e misurazione delle prestazioni
 
-> Misurare **prima** di ottimizzare. Skill: `performance-optimization`. Problemi citati con riferimento
+> Misurare **prima** di ottimizzare. Problemi citati con riferimento
 > P1–P12 di [PROJECT_AUDIT.md](PROJECT_AUDIT.md). Contesto architetturale: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. Baseline da raccogliere (nessuna misura registrata al 2026-11-28)
@@ -36,7 +36,7 @@ Prima di ogni ottimizzazione, compilare questa tabella su macchina di riferiment
 | **124 timer EQBar** | ogni `EQBar` ha un `Timer` sempre attivo (4 `GEQ` × 31 bande, intervallo default 100 ms ⇒ ~1240 tick/s **solo per il polling** del debounce, P12). Nota: la sintesi "31 timer" è imprecisa — sono 31 **per canale** | CPU di fondo costante; primo candidato: timer unico condiviso per `GEQ` |
 | **Pump `timer1` 20 ms** | 50 tick/s anche a coda vuota (cuore del protocollo: heartbeat ~220 ms) | fisiologico, **non toccare** senza analisi: la cadenza è validata sul device |
 | **Reconnect 500 ms scollegato** | ogni retry ri-enumera i device HID con `CreateFile` su ciascuna voce (**CreateFile storm**) e con leak di handle sui non-match (**P5**) | CPU + handle in crescita quando scollegato per ore; fix P5 e backoff |
-| **Paint card GroupBox** | `DrawCard` con AntiAlias + `MeasureString` a ogni repaint; nessuna cache | picchi di paint su window drag/resize; mitigabile con double-buffering (skill `advanced-graphics`) |
+| **Paint card GroupBox** | `DrawCard` con AntiAlias + `MeasureString` a ogni repaint; nessuna cache | picchi di paint su window drag/resize; mitigabile con double-buffering |
 | **`lsend` senza bound (P9)** | drag rapidi accodano centinaia di `sendpara` (allocazioni 64 byte ciascuna); smaltimento a 50 pkt/s ⇒ latenza e GC churn | latenza slider→device fino a secondi; fix: coalescing per (ch,banda) |
 | **`Invoke` cross-thread** | i callback threadpool (`Data_deal`) marshalling su UI per ogni risposta: durante il sync ~30 frame/s con 4 `Invoke` per GetEQ | moderato; ok finché il sync resta < 3 s |
 | **`RoundCorners` Region leak** | ogni resize di pulsante crea una `Region` nuova senza disporre la vecchia (dettaglio in [TROUBLESHOOTING.md](TROUBLESHOOTING.md) §9) | crescita GDI Objects in sessioni lunghe |

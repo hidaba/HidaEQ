@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Inventario di progetti, target framework, LangVersion, pacchetti NuGet, conteggio
-    file/righe di codice, presenza di git/.editorconfig/test/docs/.opencode.
+    file/righe di codice, presenza di git/.editorconfig/test/docs.
     Non modifica nulla.
 
 .PARAMETER Root
@@ -35,7 +35,7 @@ try {
     $isGit = Test-Path -LiteralPath (Join-Path $Root '.git')
     Write-Host ("git: " + $(if ($isGit) { 'SI' } else { 'NO (raccomandato: git init)' }))
     if (-not $isGit) { $exitCode = 2 }
-    foreach ($f in '.editorconfig', '.gitignore', '.config\dotnet-tools.json', 'opencode.jsonc', 'AGENTS.md', 'CHANGELOG.md', 'README.md') {
+    foreach ($f in '.editorconfig', '.gitignore', '.config\dotnet-tools.json', 'CHANGELOG.md', 'README.md') {
         $p = Join-Path $Root $f
         Write-Host ("{0,-32} {1}" -f $f, $(if (Test-Path -LiteralPath $p) { 'OK' } else { 'MANCANTE' }))
     }
@@ -79,8 +79,8 @@ try {
     }
     Write-Host ("  {0,-22} file={1,4}  righe={2,6}" -f 'TOTALE', $totalFiles, $totalLines)
 
-    Section "Struttura OpenCode / docs / test"
-    foreach ($d in '.opencode\skills', '.opencode\agents', 'tools', 'docs', 'docs\usb', 'tests') {
+    Section "Struttura docs / test"
+    foreach ($d in 'tools', 'docs', 'docs\usb', 'tests') {
         $p = Join-Path $Root $d
         if (Test-Path -LiteralPath $p) {
             $n = @(Get-ChildItem -LiteralPath $p -File -Recurse -ErrorAction SilentlyContinue).Count

@@ -8,9 +8,6 @@ artifacts/
 # Visual Studio
 .vs/
 
-# OpenCode: output di tool e log locali (la config .opencode/ VA versionata)
-.opencode/tool-output/
-
 # Log e artefatti runtime app
 audio_data/
 *.log

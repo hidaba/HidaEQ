@@ -9,7 +9,7 @@ using System.Windows.Forms;
 namespace EQControl;
 
 /// <summary>
-/// Design system "Cyberpunk Industrial / Control Room" (skill `csharp-cyberpunk-gui`).
+/// Design system "Cyberpunk Industrial / Control Room".
 /// Fonte unica di colori, font, raggi e primitive di disegno: nessun colore o font
 /// hardcoded fuori da questa classe.
 /// </summary>

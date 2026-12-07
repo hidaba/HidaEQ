@@ -64,7 +64,7 @@ Riga 3: stessa sequenza in decimale CSV
 Riga 4: timestamp
 ```
 Ordine campi in `getPara()`: `in_vol(2) bbe(1) edit(1) pass(1) out_vol(4×2) mute(4) delay(4) lowpass(4×2) highpass(4×2) eq_cur_ch(4) eq_gain(4×31)`.
-⚠️ Formato senza versione: qualsiasi nuovo formato preset deve essere versionato (vedi skill `parametric-equalizer`).
+⚠️ Formato senza versione: qualsiasi nuovo formato preset deve essere versionato.
 
 ## Confronto pacchetti (usb-packet-compare)
 

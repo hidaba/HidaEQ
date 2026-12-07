@@ -131,27 +131,27 @@ Regola per ogni step: build 0 errori, nessun frame diverso sul filo, smoke test 
 ## 6. Decision record (ADR sintetici)
 
 ### ADR-001 — WinForms resta (per ora)
-**Decisione**: mantenere WinForms su net472. **Motivazioni**: il P/Invoke HID e i controlli custom funzionano;
-una migrazione WPF/WinUI/Avalonia è invasiva (regola di processo 5 in `AGENTS.md`) e non porta benefici
+**Decision**: maintain WinForms on net472. **Motivation**: P/Invoke HID and custom controls work;
+una migrazione WPF/WinUI/Avalonia è invasiva (regola di processo 5 in `docs/DEVELOPMENT.md`) e non porta benefici
 all'utente finale finché il protocollo è il cuore del rischio. **Conseguenze**: layout a coordinate assolute e
 High-DPI restano debito tecnico ([UI_GUIDELINES.md](UI_GUIDELINES.md)); `Application.SetHighDpiMode` non
 disponibile → servirà manifest DPI-aware.
 
-### ADR-002 — HID P/Invoke resta fino all'estrazione di IEqTransport
-**Decisione**: non sostituire `Hid.cs` con librerie (HidSharp ecc.) né toccare il P/Invoke funzionante prima
-dello step 3. **Motivazioni**: "se funziona, non romperlo"; il codice attuale è validato dall'uso 2020–oggi;
+### ADR-002 — HID P/Invoke stays until IEqTransport extraction
+**Decision**: do not replace `Hid.cs` with libraries (HidSharp etc.) nor touch working P/Invoke before
+step 3. **Motivation**: "if it works, don't break it"; current code validated by 2020–present use;
 l'estrazione `IEqTransport` rende il trasporto intercambiabile senza riscritture. **Vincoli**: `Prefer32Bit`
 obbligatorio finché esiste `(int)intPtr2` (P3, `Hid.cs:196`); il serial match `""` apre il **primo**
 dispositivo con VID/PID compatibili ([DEVICE_COMPATIBILITY.md](DEVICE_COMPATIBILITY.md) § multi-device).
 
-### ADR-003 — Nessun ACK: strategia di compensazione
-**Contesto**: il firmware non risponde ai Set (fire-and-forget, ✅ [usb/PROTOCOL.md](usb/PROTOCOL.md));
-aggiungere ACK significherebbe modificare il firmware → fuori scope e vietato.
-**Decisione**: compensare lato host con (a) **ri-sincronizzazione periodica** (cmd 55, connessione, pulsante
-`btn_sync_device`, e opzionalmente un Get mirato dopo N secondi da un Set critico), (b) **valori a tre stati**
-`requested → pending → confirmed`: un parametro è "confirmed" solo dopo lettura dal dispositivo; la UI non lo
-mostra mai come applicato prima ([UI_GUIDELINES.md](UI_GUIDELINES.md)), (c) heartbeat GetVer ~220 ms come
-rilevamento di perdita connessione. **Conseguenze**: la UI deve esporre lo stato pending (P2 mitigato, non eliminato).
+### ADR-003 — No ACK: compensation strategy
+**Context**: firmware does not respond to Sets (fire-and-forget, ✅ [usb/PROTOCOL.md](usb/PROTOCOL.md));
+adding ACK would require firmware changes → out of scope and forbidden.
+**Decision**: compensate on host with (a) **periodic resync** (cmd 55, connection, `btn_sync_device` button,
+and optionally a targeted Get after N seconds from a critical Set), (b) **three-state values**
+`requested → pending → confirmed`: a parameter is "confirmed" only after read from device; the UI never
+shows it as applied before ([UI_GUIDELINES.md](UI_GUIDELINES.md)), (c) GetVer heartbeat ~220 ms as
+connection loss detection. **Consequences**: the UI must expose the pending state (P2 mitigated, not eliminated).
 
 ---
 *Documenti collegati: [DEVELOPMENT.md](DEVELOPMENT.md) · [TESTING.md](TESTING.md) · [PERFORMANCE.md](PERFORMANCE.md) · [TROUBLESHOOTING.md](TROUBLESHOOTING.md)*

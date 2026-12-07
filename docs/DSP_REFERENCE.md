@@ -50,7 +50,7 @@ raw(gain) = (dB + 12) / 0,2   raw(vol) = (dB + 40) / 0,5      (inverse, per i bu
 | dB | −40,0 | −20,0 | **0,0** | +20,0 | +40,0 |
 
 ⚠️ I range sono dedotti dai limiti dei controlli UI (`TrackBar.Max=120`, `HScrollBar` 0–160): non inviare
-mai valori esterni finché non confermati da lettura sul dispositivo (regola assoluta 5, `AGENTS.md`).
+mai valori esterni finché non confermati da lettura sul dispositivo (regola assoluta 5 (docs/DEVELOPMENT.md �9)).
 
 ## 3. Q e risposta composta dei filtri grafici
 
@@ -61,8 +61,8 @@ mai valori esterni finché non confermati da lettura sul dispositivo (regola ass
 - **Risposta composta teorica** (metodo): per ogni canale, cascata di 31 filtri peaking biquad (RBJ
   Audio EQ Cookbook: `A = 10^(dB/40)`, `α = sin(ω0)/(2Q)`) + LP/HP; la risposta totale è il **prodotto
   complesso** `H(f) = Π Hᵢ(e^{jω})` (somma in dB solo come approssimazione quando le bande sono lontane).
-  Implementazione di riferimento: `tools\frequency-response.ps1`; teoria e coefficienti nella skill
-  `digital-audio-dsp` (`.opencode/skills/digital-audio-dsp/`).
+  Implementazione di riferimento: `tools\frequency-response.ps1`; teoria e coefficienti nel riferimento DSP
+  `digital-audio-dsp` (``).
 - Uso pratico: confrontare la curva teorica con ascolto/misura per validare le ipotesi su Q e su LP/HP (§4).
 
 ## 4. Crossover low-pass / high-pass (⚠️ unità NON confermata)

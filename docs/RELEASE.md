@@ -1,8 +1,8 @@
 # RELEASE — Processo di rilascio
 
-> Versioning, checklist, packaging e rollback. Skill: `release-management`.
+> Versioning, checklist, packaging e rollback.
 > **Regola assoluta: nessun push, nessuna pubblicazione, nessun tag remoto senza autorizzazione esplicita
-> dell'utente** (`AGENTS.md` §7.3). Oggi il repo non è nemmeno sotto git: i passi git sono "quando disponibile".
+> dell'utente** (docs/DEVELOPMENT.md §9). Oggi il repo non è nemmeno sotto git: i passi git sono "quando disponibile".
 
 ## 1. Versioning
 

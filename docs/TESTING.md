@@ -118,7 +118,7 @@ hardware manuale con dispositivo reale:
 6. [ ] Scollega/ricollega durante l'uso → nessun crash, reconnect automatico.
 
 **MAI automatizzare**: `Save` (cmd 54) e `Reload` factory (cmd 53) — solo click umano con dialog di conferma
-(regola assoluta 3, `AGENTS.md`). I test "Hardware" automatici si limitano a Get/read e Set di gain innocui.
+(regola assoluta 3, docs/DEVELOPMENT.md §9). I test "Hardware" automatici si limitano a Get/read e Set di gain innocui.
 
 ## 7. Roadmap
 

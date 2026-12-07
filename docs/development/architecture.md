@@ -33,7 +33,7 @@
 - `EQControl.HID\` (`namespace EQControl.HID`, trasporto P/Invoke manuale): `Hid.cs` (`hid.dll`/`setupapi.dll`/`kernel32.dll`, enumerazione `SetupDi*`, `CreateFile`, read async, write; `(int)intPtr2` in `Hid.cs:196` safe solo per 32-bit); `HIDInterface.cs` (connessione + **`BackgroundWorker` auto-reconnect 500 ms**, eventi `DataReceived` come campi, **finalizer errato `~HIDInterface()` chiama `Dispose()`**); `ClassDataProcess.cs` (facade, **VID 0x0483 / PID 0x8462** hardcoded); `report.cs`; struct Win32 (`HIDD_ATTRIBUTES`, `HIDP_CAPS`, `SP_DEV*`, `DIGCF`, …). `report.cs`, `ClassDataProcess`.
 - `Properties\`, `EQControl.Properties\`, `EQControl.Properties.Resources.resx`, `EQControl.csproj.user`, `.vs`.
 
-**Protocollo** (`docs/usb/`, non modificare): device **VID 0x0483 / PID 0x8462**, **HID 64-byte reports**; frame `A5 5A 21 <cmd> <len> <payload…> 16`, **little-endian, no checksum, no ACK**; **cmd 29–55** (`docs/usb/COMMANDS.md`); `docs/usb/PROTOCOL.md`, `PACKETS.md`, `DEVICE.md`, `ERROR_CODES.md`, `CAPTURE_ANALYSIS.md`; stato ✅/⚠️/❓ (non trattare ⚠️/❓ come fatti); `tools\usb-*`, `tools\protocol-validator.ps1`, simulatore `tools\usb-simulator.ps1`. **Regole assolute AGENTS.md §6.**
+**Protocollo** (`docs/usb/`, non modificare): device **VID 0x0483 / PID 0x8462**, **HID 64-byte reports**; frame `A5 5A 21 <cmd> <len> <payload…> 16`, **little-endian, no checksum, no ACK**; **cmd 29–55** (`docs/usb/COMMANDS.md`); `docs/usb/PROTOCOL.md`, `PACKETS.md`, `DEVICE.md`, `ERROR_CODES.md`, `CAPTURE_ANALYSIS.md`; stato ✅/⚠️/❓ (non trattare ⚠️/❓ come fatti); `tools\usb-*`, `tools\protocol-validator.ps1`, simulatore `tools\usb-simulator.ps1`. **Regole assolute docs/DEVELOPMENT.md §9.**
 
 ## 3. Dipendenze tra progetti/componenti
 
@@ -46,12 +46,11 @@
 
 ## 5. Costruire in sicurezza (per agente)
 
-1. Leggi `AGENTS.md`, `docs/PROJECT_AUDIT.md`, `docs/usb/`, `docs/development/*`, carica skill pertinenti. 
+1. Leggi `docs/DEVELOPMENT.md`, `docs/PROJECT_AUDIT.md`, `docs/usb/`, `docs/development/*`. 
 2. **Non** modificare codice applicativo in questo bootstrap; modifiche future minime/reversibili; build verde; baseline **0 err/6 CS0414**; `.\scripts\dev\check.ps1`. 
-3. **Hardware**: vedi §2 protocollo + AGENTS §6. 
+3. **Hardware**: vedi §2 protocollo + docs/DEVELOPMENT.md §9. 
 4. UI `UIStyle`, italiano, `MessageBoxForm`, `*.Designer.cs`/`.resx` non a mano. 
-5. **Skills/agenti**: `docs/SKILLS.md`, `docs/development/tools.md`; **non** modificare provider AI. 
-6. Aggiornare `docs/`, `CHANGELOG.md`, questo documento quando l'architettura cambia (in questo bootstrap: solo infra/skill/docs).
+5. Aggiornare `docs/`, `CHANGELOG.md`, questo documento quando l'architettura cambia (in questo bootstrap: solo infra/docs).
 
 ## 6. Architettura di sviluppo consigliata (piano, NON implementato)
 

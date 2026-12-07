@@ -13,7 +13,7 @@
       - NON avvia `USBPcapCMD -I` (non ricostruisce NonStandardHWIDs).
       - `sc.exe start USBPcap` avvia SOLO il filter driver di cattura GIA' installato (non lo installa/sostituisce).
     Richiede: shell Amministratore; USBPcap gia' installato (`C:\Program Files\USBPcap\USBPcapCMD.exe`, servizio `USBPcap`);
-    Npcap NON necessario con `USBPcapCMD` standalone; **Wireshark non richiesto**. Syntax verificata con Context7 (`/desowin/usbpcap`).
+    Npcap NON necessario con `USBPcapCMD` standalone; **Wireshark non richiesto**. Sintassi verificata (`/desowin/usbpcap`).
     Procedura repo: `docs\usb\CAPTURE_ANALYSIS.md`. NO altre app HID aperte prima.
 
     Flusso (Fase A + Fase B read-only):
@@ -67,8 +67,7 @@
     powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\dev\capture-usbpcap.ps1" -UsbPcapDevice "\\.\USBPcap2" -DeviceAddresses "3" -SkipStartApp
 
 .NOTES
-    Hard rule AGENTS §6 + docs\usb\CAPTURE_ANALYSIS.md + skill usb-communication/usb-protocol-analysis.
-    Context7: USBPcapCMD /desowin/usbpcap; (tshark /pocc/tshark.dev). Nessuna opzione inventata. Niente push/tag/commit da questo script.
+    Hard rule docs/DEVELOPMENT.md §9 + docs\usb\CAPTURE_ANALYSIS.md. Nessuna opzione inventata. Niente push/tag/commit da questo script.
 #>
 
 [CmdletBinding()]

@@ -6,7 +6,7 @@
     Controlla e stampa una tabella PASS/WARN/FAIL per: .NET SDK, runtime .NET
     Framework 4.7.2+, git, repository git, Wireshark/USBPcap (opzionali), PerfView
     (opzionale), presenza delle 18 utility, completezza docs, manifest tool .NET,
-    dispositivo EQ collegato (WARN se assente), versione OpenCode.
+    dispositivo EQ collegato (WARN se assente).
     Esce 0 se tutto ok, 3 se solo warning, 1 se ci sono failure.
 
 .PARAMETER Build
@@ -71,7 +71,7 @@ try {
     # Docs
     $docs = @('docs\PROJECT_AUDIT.md', 'docs\usb\DEVICE.md', 'docs\usb\PROTOCOL.md', 'docs\usb\COMMANDS.md',
               'docs\usb\PACKETS.md', 'docs\usb\ERROR_CODES.md', 'docs\usb\CAPTURE_ANALYSIS.md',
-              'AGENTS.md', 'opencode.jsonc')
+              )
     $missingDocs = @($docs | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root $_)) })
     if ($missingDocs.Count -eq 0) { Add-Check 'documentazione' 'PASS' "$($docs.Count) file chiave" }
     else { Add-Check 'documentazione' 'FAIL' "mancanti: $($missingDocs -join ', ')" }
@@ -94,15 +94,6 @@ try {
     }
     if ($dev) { Add-Check 'dispositivo EQ' 'PASS' "$($dev.Status) - $($dev.FriendlyName)" }
     else { Add-Check 'dispositivo EQ' 'WARN' 'non collegato (non serve per build/test software)' }
-
-    # OpenCode (lo shim non funziona con cwd UNC: si esegue da una cartella locale)
-    $oc = $null
-    try {
-        Push-Location -LiteralPath $env:TEMP
-        try { $oc = & opencode --version 2>$null } finally { Pop-Location }
-    } catch { $oc = $null }
-    if ($LASTEXITCODE -eq 0 -and $oc) { $ocv = ($oc -replace '^opencode\s*', '').Trim(); Add-Check 'OpenCode' 'PASS' "$ocv" }
-    else { Add-Check 'OpenCode' 'WARN' 'versione non rilevata (shim non eseguibile da UNC)' }
 
     # Build opzionale
     if ($Build) {

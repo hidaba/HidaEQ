@@ -1,10 +1,9 @@
 # DESIGN SYSTEM — Sistema di design basato su `UIStyle`
 
 > Fonte unica dei token: `EQControl\UIStyle.cs` (tema dark). Regola: **nessun colore o font hardcoded fuori
-> da UIStyle**. Uso UX dei componenti: [UI_GUIDELINES.md](UI_GUIDELINES.md). Skill di riferimento:
-> `modern-desktop-ui`, `fluent-design`, `tile-dashboard`, `ui-ux-accessibility`, `advanced-graphics`, `csharp-cyberpunk-gui`.
+> da UIStyle**. Uso UX dei componenti: [UI_GUIDELINES.md](UI_GUIDELINES.md).
 
-## 1. Token colore (valori reali da `UIStyle.cs`) — Cyberpunk Industrial / Control Room (`csharp-cyberpunk-gui`)
+## 1. Token colore (valori reali da `UIStyle.cs`) — Cyberpunk Industrial / Control Room
 
 **Palette applicata a `UIStyle` (no hardcoded; token semantici).** Contrasti WCAG 2.1/2.2 **calcolati con formula relative-luminance** contro `Background`/`Surface` (AA testo ≥ 4,5:1; grande/UI ≥ 3:1); verifica combinazioni effettive incluso focus/error/selection/high contrast. 
 
@@ -138,12 +137,12 @@ token (nessun colore letterale nel codice del componente).
    implementazione di default; `UIStyle` diventa facade statica su `ITheme.Current` (nessuna rottura per il
    codice chiamante esistente).
 2. **Light theme**: stessa struttura, superfici invertite; verificare che `ContrastText` e i colori di stato
-   rispettino AA anche in chiaro (skill `fluent-design`).
+   rispettino AA anche in chiaro.
 3. **Accent configurabile**: `Accent`/`AccentSoft` derivati da una singola tinta scelta dall'utente
    (il vecchio `btn_Color`/ColorDialog è stato disattivato: cambiava solo `BackColor` della form senza
    ridipingere i token ⚠️ — reintrodurlo solo come selettore che rigenera l'intera palette).
 4. **Dark title bar** su Windows 10 1809+: `DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE (20,
-   fallback 19), TRUE)` — P/Invoke in helper dedicato (skill `modern-desktop-ui`); fallback silenzioso su OS
+   fallback 19), TRUE)` — P/Invoke in helper dedicato ; fallback silenzioso su OS
    più vecchi.
 
 ## 8. Regole vincolanti

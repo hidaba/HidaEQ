@@ -115,7 +115,7 @@ EQControl.Properties\          Resources/Settings (stub decompilati)
 | P9 | Bassa | Parziale — `lsend` non ha ancora bound/coalescing, ma ora **tutti** i frame passano da un unico punto (`QueueFrame`) con validazione; heartbeat/Get non aggirano più la coda | `EQForm.QueueFrame` / `timer1_Tick` |
 | P10 | Bassa | **RISOLTO (2026-12-03)** � 6 warning CS0414 (campi privati assegnati mai letti) rimossi; **ora 0 warning**; `cur_para.cur_mode` (diverso, usato) intatto | `EQForm.cs` |
 | P11 | Bassa | Persistenza preset in formato testo custom ("Para Save": hex + dec + data), senza versioning né validazione robusta (`StringToByte` su input corrotto → eccezione) | `EQForm.cs:1201+` |
-| P12 | Info | `EQBar` usa polling `Timer` (debounce implicito) invece di eventi; moltiplicato ×124 istanze = ~1240 tick/s — consolidare (vedi skill `performance-optimization`) | `EQBar.cs:78`, `GEQ.cs:39-43` |
+| P12 | Info | `EQBar` usa polling `Timer` (debounce implicito) invece di eventi; moltiplicato ×124 istanze = ~1240 tick/s — consolidare | `EQBar.cs:78`, `GEQ.cs:39-43` |
 | P13 | Bassa | **RISOLTO** — rimosso il secondo ciclo `SetMute` in `timer_download_Tick` | `EQForm.cs` |
 | P14 | Media | **RISOLTO (interpretazione)** — il range confermato è raw 0–80 (−40..0 dB): `Maximum=80` è corretto e **non va esteso** a 160 (⚠️ ipotesi non confermata). Aggiunta validazione esplicita su invio, ricezione e caricamento preset, con rifiuto dei valori fuori range | `EQForm.IsValidVolume` / `IsValidPreset` |
 | P15 | Bassa | **RISOLTO** — `btn_Color` permetteva `BackColor` arbitrario fuori dai token `UIStyle`; ora il tema resta fissato a `UIStyle.Background`. Sostituiti anche i `Color.White`/`FromArgb` residui nell'InitializeComponent | `EQForm.btn_Color_Click` |
@@ -133,29 +133,17 @@ Output: bin\Debug\net472\]-[iDaEQ.exe   (tempo ~3,2 s, restore OK su UNC)
 - Nessun `.sln`: raccomandata creazione soluzione con progetto app + futuri progetti test.
 - `dotnet format` disponibile via SDK 10.
 
-## 10. Ambiente OpenCode e strumenti
-
-| Strumento | Stato |
-|---|---|
-| OpenCode | v2.4.2 — nessuna configurazione di progetto preesistente (niente `AGENTS.md`, `.opencode/`, `opencode.json`) |
-| .NET SDK | 10.0.301 ✅ |
-| Git CLI | 2.53 ✅ (ma repo **non** inizializzato) |
-| LSP C# | integrato in OpenCode (built-in `csharp`, requisito .NET SDK ✅ soddisfatto) |
-| MCP | nessuno configurato → aggiunti Context7 + Microsoft Learn (verificati raggiungibili il 2026-11-28) |
-| Wireshark/USBPcap | non verificati/installati (setup manuale documentato in `docs/TOOLS.md`) |
-| dotnet diagnostics (counters/trace/dump/gcdump) | installati via tool manifest locale `.config/dotnet-tools.json` |
-
 ## 11. Vincoli operativi adottati
 
 1. **Il protocollo hardware funzionante NON va modificato** senza prima comprenderlo e documentarlo (fatto: `docs/usb/`).
 2. Comandi sconosciuti/pacchetti casuali **mai** inviati al dispositivo; esclusi da ogni automazione: firmware update, scritture EEPROM, factory reload non presidiato, cmd 53 (`Reload`) e cmd 54 (`Save`) richiedono conferma utente esplicita.
 3. Niente push/release senza autorizzazione.
-4. Niente modifiche a provider/modelli AI di OpenCode.
+
 
 ## 12. Raccomandazioni prioritarie (per fasi successive)
 
 1. Inizializzare git + `.gitignore` (bin/obj/.vs) e creare `HidaEQ.sln`.
-2. Estrarre il protocollo in una libreria testabile (`Protocol/` con codec frame + builder comandi) e introdurre `IEqTransport` con implementazioni `HidTransport` e `SimulatedTransport` (skill `hardware-simulator`).
+2. Estrarre il protocollo in una libreria testabile (`Protocol/` con codec frame + builder comandi) e introdurre `IEqTransport` con implementazioni `HidTransport` e `SimulatedTransport` .
 3. Introdurre macchina a stati di connessione (Disconnected/Connecting/Connected/Synchronizing/Ready/Reconnecting/Error) al posto dei flag sparsi.
 4. Validazione robusta dei frame ricevuti (header, len, trailer, bounds) prima di `Data_deal`.
 5. Progetto test xUnit per codec/para/validazione parametri; test hardware marcati con trait separato.
