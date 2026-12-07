@@ -76,6 +76,39 @@ del valore pending (l'utente deve vedere cosa ha chiesto).
   coalescing per (canale, banda): in coda resta **solo l'ultimo valore** per banda (audit P9). In modalità
   link ("Tutti i canali") un drag produce 4 Set: rispettare comunque il bound.
 - Lettura dB sempre visibile (`tb_db`), label frequenza sotto la barra; canale attivo evidenziato.
+- **Freehand draw**: premendo e trascinando un fader si disegna la curva sulle bande attraversate; le bande
+  saltate sono interpolate linearmente e i valori sono inviati in batch ogni 30 ms. Il gesto termina al
+  rilascio anche fuori dal controllo (mouse capture).
+- **Bypass globale**: il pulsante BYPASS attiva il flag di bypass del dispositivo senza riscrivere i fader;
+  i fader restano visibili ma attenuati e non interattivi. Disattivandolo la curva dello slot attivo resta
+  quella già presente nel dispositivo, senza invii ridondanti.
+- **Slot A/B**: il pannello "Confronto" seleziona due curve indipendenti (4×31); "Copia A→B"/"Copia B→A"
+  duplica lo slot attivo nell'altro. Modifiche manuali, freehand e caricamento preset operano solo sullo
+  slot attivo.
+- **Transizioni**: caricamento preset 250 ms e cambio A/B 140 ms con easing `t*t*(3-2t)` a ~33 Hz; una nuova
+  azione annulla subito la transizione e riparte dai valori interpolati correnti.
+- **Undo/Redo**: la toolbar EQ espone "Annulla"/"Ripeti" con scorciatoie **Ctrl+Z**, **Ctrl+Y** e
+  **Ctrl+Shift+Z**. Lo storico è uno stack di snapshot (max 50) con commit solo a fine gesto significativo
+  (drag, freehand, Amount, Azzera, caricamento preset): un drag genera un solo punto undo. Dopo un'azione
+  le scorciatoie devono restare attive (anche subito dopo freehand, Azzera o caricamento preset).
+  Bypass e modalità edit **non** fanno parte dello storico.
+- **Azzera (Flatten)**: pulsante "Azzera" nella toolbar porta tutta la curva attiva a 0 dB con la
+  transizione fluida (stesso easing dei preset) e crea un punto undo. **Doppio clic su un fader** riporta
+  quella singola banda a 0 dB istantaneamente (rilevamento doppio clic locale al controllo, non
+  dipendente da `SystemInformation.DoubleClickTime` del form).
+- **Amount**: slider −100 %…+200 % (default 100 %, doppio clic riporta a 100 %) che scala la curva base:
+  effettivo = clamp(base·amount/100) nel range 0–120 raw. 0 % = curva piatta, −100 % = inversione,
+  200 % = raddoppio; i fader mostrano il valore effettivo in tempo reale. Il salvataggio preset conserva
+  i valori effettivi (formato file invariato, retrocompatibile): al caricamento la base è ricavata per
+  trasformazione inversa rispetto all'Amount corrente.
+- **Trascinamento morbido (MORBIDO)**: toggle nella toolbar o tasto **Shift** durante il drag attiva la
+  propagazione del delta alle bande vicine con peso `peso(i) = (1+cos(π·|i−i0|/(R+1)))/2`; il raggio R
+  (default 3, intervallo 0–10) si regola con la rotella del mouse durante il drag o con il selettore
+  numerico accanto al toggle. I valori partono dal punto catturato all'inizio del drag (non incrementali)
+  e vengono clamped al range.
+- **Curva di risposta (Catmull-Rom)**: overlay non interattivo disegnato dietro i fader con fill
+  semitrasparente rispetto alla linea 0 dB (colori distinti boost/cut), attenuato quando il bypass è
+  attivo; deve aggiornarsi a ~60 FPS senza rallentare l'interfaccia.
 - Modifiche durante il sync: bloccate (§3); modifiche durante disconnessione: bloccate + banner.
 
 ## 6. Presentazione errori (NotificationBanner)
@@ -126,6 +159,23 @@ Quando il trasporto attivo è `SimulatedTransport` (`tools\usb-simulator.ps1`):
 
 Motivazione: prevenire confusione tra stato simulato e dispositivo fisico (regola: il verde sul simulatore
 non è verde sull'hardware — [TESTING.md](TESTING.md)).
+
+## 10. Icona applicativa, menu e finestra Informazioni
+
+- **Icona**: `app.ico` è incorporato nell'assembly (`HidaEQ.AppIcon.ico`, `<EmbeddedResource>` in
+  `EQControl.csproj`) e caricato da `EQControl/AppIcon.cs`. Non usare `Icon.ExtractAssociatedIcon` come
+  unica sorgente: su percorsi UNC non funziona e la finestra resterebbe con l'icona di sistema.
+- **Menu**: unica voce di primo livello `Aiuto` → `Informazioni su ]-[iDaEQ` (`F1`). Il `MenuStrip` è
+  stilizzato da `UIStyle.StyleMenuStrip` (token `Surface`/`SurfaceAlt`/`Accent`, dropdown dark,
+  renderer dedicato): niente colori di sistema o hardcoded. Ogni nuova voce va aggiunta alla stessa
+  barra, non con pulsanti sparsi nel form.
+- **`AboutForm`** (`EQControl/AboutForm.cs`): finestra modale non ridimensionabile, `ShowDialog(this)`,
+  icona + nome + sottotitolo, versione da `Assembly.GetName().Version`, device (`VID/PID`, report HID),
+  protocollo (`A5 5A 21`, comandi 29-55) e pulsante `Chiudi` (`Esc`/`Invio`). Solo token `UIStyle`;
+  nessuna operazione sul dispositivo e nessun comando USB.
+- **Barra di menu e layout assoluto**: la barra aggiunge 26 px in alto; i pannelli della finestra
+  principale sono traslati di conseguenza (`ClientSize` 1267×696). Se in futuro si passa a
+  `TableLayoutPanel`, la barra resta `Dock = Top` e non richiede offset manuali.
 
 ---
 *Documenti collegati: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · [DEVELOPMENT.md](DEVELOPMENT.md) · [TESTING.md](TESTING.md) · [DSP_REFERENCE.md](DSP_REFERENCE.md)*

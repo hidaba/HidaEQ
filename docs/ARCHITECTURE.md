@@ -11,8 +11,9 @@
 │ UI — EQControl (WinForms)                                              │
 │  EQForm.cs (god-form ≈2150 righe): UI + builder frame + coda comandi   │
 │  + state machine di sync + persistenza preset + parsing risposte       │
-│  GEQ.cs (UserControl 31 colonne) → EQBar.cs (TrackBar 0–120 + timer)   │
-│  UIStyle.cs (tema dark) · MessageBoxForm.cs · para.cs · glob_para.cs   │
+│  GEQ.cs (UserControl 31 colonne) → EQBar.cs (BandSlider 0–120 + timer)  │
+│  EqTransition.cs (interpolazione preset/A-B sul thread UI)              │
+│  UIStyle.cs (tema dark) · AppIcon.cs · AboutForm.cs · para.cs          │
 └──────────────┬─────────────────────────────────────────────────────────┘
                │ CDProcess.Initial() / SendBytesNoLength(byte[64])
                │ delegate pushReceiveData(byte[]) / isConnectedFunc(bool)

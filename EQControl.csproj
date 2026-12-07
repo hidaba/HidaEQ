@@ -21,6 +21,9 @@
   </PropertyGroup>
   <ItemGroup />
   <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="HidaEQ.AppIcon.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="System.Core" />
   </ItemGroup>
   <ItemGroup>

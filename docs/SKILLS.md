@@ -4,7 +4,7 @@
 > OpenCode li scopre automaticamente nella cartella di progetto. Le skill si attivano col tool `skill`
 > (solo quelle pertinenti al task — non caricarle tutte); gli agenti si invocano come subagent.
 
-## 1. Skill (19 + 11 operazionali = 30)
+## 1. Skill (19 + 11 operazionali + `csharp-cyberpunk-gui` = 31)
 
 ### C# / architettura
 
@@ -36,6 +36,8 @@
 
 | ID | Quando si attiva | Contenuto chiave |
 |---|---|---|
+| csharp-cyberpunk-gui | OGNI intervento crea/modifica/revisiona GUI C# (WinForms 
+et472) | skill permanente **caricare prima di modificare UI**; Cyberpunk Industrial/Control Room; **fonte unica UIStyle, no hardcoded, no architettura concorrente**; MessageBoxForm; GDI+ disposal; WCAG 2.2 + DPI; stati; **hardware no auto Save/Reload, no Save54/Reload53**; riferimenti eferences/*, 	emplates/README.md; microsoft-learn docs Microsoft; build/test + screenshot reale no claim; **non push** |
 | `modern-desktop-ui` | restyling, nuove schermate | token system esteso da UIStyle (spacing 4/8/12/16/24, raggi, stati), dark title bar via DWM, icon strategy (Segoe MDL2), layout container al posto di coordinate assolute, PerMonitorV2, matrice di decisione framework (nessuna migrazione automatica) |
 | `tile-dashboard` | dashboard a tile/bento | TileCard base (codice), card specifiche (DeviceStatus, EqualizerBand, Preset, AudioMeter, FrequencyGraph, Toggle, ConnectionIndicator), bento grid con TableLayoutPanel + span, breakpoint Full HD/QHD/4K, navigazione tastiera |
 | `fluent-design` | effetti Fluent su WinForms | depth via bordi (no shadow layered-window), reveal-lite hover, motion 120–200 ms (AnimationTimer), material acrilico NON fattibile onestamente documentato, ITheme dark/light, stati completi per ogni controllo |

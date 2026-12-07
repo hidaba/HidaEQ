@@ -26,6 +26,9 @@ public class Hid
 
 	private const int MAX_USB_DEVICES = 64;
 
+	// HidP_GetCaps returns HIDP_STATUS_SUCCESS (0x00110000) on success, not 0. See Windows HID docs.
+	private const uint HIDP_STATUS_SUCCESS = 0x00110000;
+
 	private bool deviceOpened = false;
 
 	private FileStream hidDevice = null;
@@ -85,7 +88,7 @@ public class Hid
 					}
 					try
 					{
-						if (HidP_GetCaps(preparsedData, out var capabilities) != 0)
+						if (HidP_GetCaps(preparsedData, out var capabilities) != HIDP_STATUS_SUCCESS)
 						{
 							continue;
 						}

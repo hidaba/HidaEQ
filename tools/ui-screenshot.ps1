@@ -19,8 +19,18 @@
 .PARAMETER FullDesktop
     Cattura l'intero desktop invece della finestra.
 
+.PARAMETER ScreenCapture
+    Cattura i pixel dello schermo invece di chiedere alla finestra di
+    disegnarsi (PrintWindow). Utile se PrintWindow non e' supportato, ma
+    include qualsiasi finestra sovrapposta.
+
 .EXAMPLE
     .\tools\ui-screenshot.ps1 -WindowTitle "*iDaEQ*"
+
+.NOTES
+    Il metodo predefinito (PrintWindow con PW_RENDERFULLCONTENT) cattura solo
+    il contenuto della finestra, quindi altre finestre sovrapposte non
+    finiscono nello screenshot.
 #>
 #Requires -Version 5.1
 [CmdletBinding()]
@@ -28,7 +38,8 @@ param(
     [string]$WindowTitle = '*iDaEQ*',
     [string]$OutFile,
     [int]$DelaySeconds = 1,
-    [switch]$FullDesktop
+    [switch]$FullDesktop,
+    [switch]$ScreenCapture
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,6 +63,7 @@ namespace HidaEQ
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+        [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdc, uint flags);
 
         public static IntPtr FindByTitle(string pattern)
         {
@@ -97,6 +109,7 @@ try {
     }
 
     $bounds = $null
+    $hwnd = [IntPtr]::Zero
     if (-not $FullDesktop) {
         $hwnd = [HidaEQ.Win32Capture]::FindByTitle($WindowTitle)
         if ($hwnd -eq [IntPtr]::Zero) {
@@ -117,7 +130,23 @@ try {
     $bmp = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     try {
-        $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        $captured = $false
+        if (-not $FullDesktop -and -not $ScreenCapture) {
+            # PW_RENDERFULLCONTENT = 2: include il contenuto DWM (Win 8.1+).
+            $hdc = $g.GetHdc()
+            try {
+                $captured = [HidaEQ.Win32Capture]::PrintWindow($hwnd, $hdc, 2)
+            }
+            finally {
+                $g.ReleaseHdc($hdc)
+            }
+            if (-not $captured) {
+                Write-Host "PrintWindow non supportato: fallback alla cattura schermo." -ForegroundColor Yellow
+            }
+        }
+        if (-not $captured) {
+            $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        }
         $bmp.Save($OutFile, [System.Drawing.Imaging.ImageFormat]::Png)
     }
     finally {

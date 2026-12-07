@@ -9,17 +9,18 @@
 | Classe | USB **HID** (Human Interface Device) | ✅ `EQControl.HID\Hid.cs` (hid.dll, `HidD_GetHidGUID`) |
 | VID | `1155` dec = **0x0483** — STMicroelectronics | ✅ `ClassDataProcess.Initial()` |
 | PID | `33890` dec = **0x8462** | ✅ idem |
-| Serial number | non usato per il match (`serial = ""`, `Contains("")` → sempre vero) | ✅ |
+| Serial number | non usato per il match (`serial = ""`, `Contains("")` → sempre vero); serial string letta dal device: **`122A52EA6C73`** (verificato 2026-12-03, = seriale USB `USB\VID_0483&PID_8462\122A52EA6C73`) | ✅ |
+| UsagePage / Usage | **`0x008C`** (Bar Code Scanner) / **`0x0001`** — verificato da `HidP_GetCaps` 2026-12-03; il nome Windows "Lettore di carta con codice a barre compatibile HID" è **fuorviante**, il device non è uno scanner | ✅ |
 | Report ID output | 0 | ✅ `HIDInterface.Send*` → `new report(0, array)` |
-| Report length | determinato a runtime da `HidP_GetCaps` (attesi 64 byte dati + 1 report ID = 65) | ⚠️ il codice copia 64 byte fissi in ricezione (`HIDInterface.HidDataReceived`) |
+| Report length | determinato a runtime da `HidP_GetCaps`; **misurato su questo device: InputReportByteLength = OutputReportByteLength = 65** (1 report ID + **64 byte dati**), FeatureReportLen = 0 (verificato 2026-12-03, read-only) | ✅ misurato; ⚠️ in ricezione l'app copia **64 byte fissi** (`HIDInterface.HidDataReceived`) |
 | Endpoint/interfacce | ❓ non letti (il codice usa l'API HID, non gli endpoint raw) | ❓ |
 | Driver | HID class driver standard di Windows (`hidusb`) — nessun driver custom richiesto | ✅ per costruzione |
 | Permessi | `CreateFile` con `GENERIC_READ|GENERIC_WRITE` (0xC0000000), share mode 0, `OPEN_EXISTING`, `FILE_FLAG_OVERLAPPED` (0x40000000) | ✅ `Hid.OpenDevice` |
 
 ## Produttore / modello
 
-- ❓ Il produttore hardware e il modello commerciale **non sono dichiarati nel codice**.
-- ⚠️ Il VID 0x0483 è il VID generico STMicroelectronics, tipico di schede **STM32** con USB HID custom (firmware OEM).
+- ✅ **Verificato con hardware reale (read-only, 2026-12-03, `tools\usb-descriptor-reader.ps1`):** manufacturer string **"Artery Technology"**, product string **"AT32 Custm HID"**, bcdDevice `0x0200`, serial `122A52EA6C73`. (Nel **codice** produttore/modello non sono dichiarati; match app solo su VID/PID.)
+- ⚠️ Il **VID `0x0483`** è nel codice attribuito a **STMicroelectronics** (`ClassDataProcess.Initial()`); tuttavia la **manufacturer string letta dal device** riporta **"Artery Technology"** e il product string **"AT32 Custm HID"** (famiglia MCU **AT32**, USB HID custom OEM). Attribuzione VID/STM32 **non confermata**; il match dell'app resta solo su **VID/PID**, non sulle stringhe.
 - L'app originale è `]-[iDaEQ` (AssemblyInfo, © 2020). Il dispositivo è un **equalizzatore/processor audio DSP 4 canali, 31 bande grafiche** con: BBE, delay per canale, crossover low-pass/high-pass per canale, mute, bypass EQ, volume in/out, preset salvabili su dispositivo.
 
 ### Verifica con hardware reale (read-only, sicuro)
@@ -30,7 +31,7 @@
 # Oppure PowerShell puro:
 Get-PnpDevice | Where-Object InstanceId -match 'VID_0483&PID_8462' | Format-List
 ```
-Aggiornare questa tabella con i valori letti (product string, serial, report descriptor) dopo la prima verifica.
+✅ Tabella aggiornata con i valori **letti dal device** (product string, manufacturer, serial, bcdDevice, report lengths, UsagePage/Usage) dopo la prima verifica read-only (`tools\usb-descriptor-reader.ps1`, 2026-12-03). Restano ⚠️/❓ gli elementi non verificabili in sola lettura (endpoint raw, attribuzione VID/STM32 vs Artery, unità/slot/lag...); vedi note e `docs/usb/CAPTURE_ANALYSIS.md`.
 
 ## Capacità logiche (dal modello parametri — `para.cs`)
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -61,6 +62,44 @@ public class EQForm : Form
 
 	private para cur_para = new para();
 
+	private const int BandCount = 31;
+
+	private const int ChannelCount = 4;
+
+	private const int PresetTransitionMs = 250;
+
+	private const int SlotTransitionMs = 140;
+
+	private readonly EqTransition eqTransition = new EqTransition();
+
+	private readonly ushort[,] slotA = CreateDefaultSlot();
+
+	private readonly ushort[,] slotB = CreateDefaultSlot();
+
+	private bool slotBActive;
+
+	// --- Fase 2: curva base per Amount + cronologia Undo/Redo ---
+	// Le matrici slotA/slotB contengono i valori *effettivi* (mostrati e
+	// inviati al DSP); baseA/baseB la curva *base* prima dello scaling Amount.
+	// Invariante: effettivo = ScaleAmount(base, Amount) per lo slot attivo.
+	private readonly ushort[,] baseA = CreateDefaultSlot();
+
+	private readonly ushort[,] baseB = CreateDefaultSlot();
+
+	private int amountA = EqCurveMath.AmountDefaultPercent;
+
+	private int amountB = EqCurveMath.AmountDefaultPercent;
+
+	private readonly EqHistory history = new EqHistory(50);
+
+	private bool suppressAmount;
+
+	private bool suppressRadius;
+
+	private bool smoothDragOn;
+
+	private bool sendEqOnDownload = true;
+
 	private bool send_para_enable = true;
 
 	private List<sendpara> lsend = new List<sendpara>();
@@ -118,7 +157,7 @@ public class EQForm : Form
 
 	private Label label1;
 
-	private HScrollBar In_vol;
+	private CyberSlider In_vol;
 
 	private GroupBox groupBox2;
 
@@ -144,25 +183,25 @@ public class EQForm : Form
 
 	private Label label3;
 
-	private HScrollBar outvol1;
+	private CyberSlider outvol1;
 
 	private Label ll_outvol4;
 
 	private Label label10;
 
-	private HScrollBar outvol4;
+	private CyberSlider outvol4;
 
 	private Label ll_outvol3;
 
 	private Label label8;
 
-	private HScrollBar outvol3;
+	private CyberSlider outvol3;
 
 	private Label ll_outvol2;
 
 	private Label label6;
 
-	private HScrollBar outvol2;
+	private CyberSlider outvol2;
 
 	private Button btn_bbe;
 
@@ -170,7 +209,7 @@ public class EQForm : Form
 
 	private Button btn_mode_save;
 
-	private ComboBox cb_para_mode_reload;
+	private CyberComboBox cb_para_mode_reload;
 
 	private Label label18;
 
@@ -178,7 +217,7 @@ public class EQForm : Form
 
 	private Button btn_mode_reload;
 
-	private ComboBox cb_para_mode_save;
+	private CyberComboBox cb_para_mode_save;
 
 	private Button btn_sync_device;
 
@@ -196,7 +235,7 @@ public class EQForm : Form
 
 	private Panel panel1;
 
-	private CheckBox cb_together;
+	private CyberCheckBox cb_together;
 
 	private Button btn_Color;
 
@@ -208,6 +247,44 @@ public class EQForm : Form
 
 	private GroupBox groupBox4;
 
+	private MenuStrip menu_main;
+
+	private ToolStripMenuItem menu_help;
+
+	private ToolStripMenuItem menu_about;
+
+	private Panel panel_ab;
+
+	private Label lbl_ab;
+
+	private Button btn_slot_a;
+
+	private Button btn_slot_b;
+
+	private Button btn_slot_copy;
+
+	private Panel panel_tools;
+
+	private Button btn_undo;
+
+	private Button btn_redo;
+
+	private Button btn_flatten;
+
+	private Label lbl_amount;
+
+	private CyberSlider sld_amount;
+
+	private Label lbl_amount_val;
+
+	private Button btn_smooth;
+
+	private Label lbl_radius;
+
+	private ComboBox cb_radius;
+
+	private Timer timer_history;
+
 	public EQForm()
 	{
 		InitializeComponent();
@@ -215,14 +292,88 @@ public class EQForm : Form
 		geq2.GEQChange += Geq2_GEQChange;
 		geq3.GEQChange += Geq3_GEQChange;
 		geq4.GEQChange += Geq4_GEQChange;
+		geq1.InteractionStarted += CancelTransition;
+		geq2.InteractionStarted += CancelTransition;
+		geq3.InteractionStarted += CancelTransition;
+		geq4.InteractionStarted += CancelTransition;
+		geq1.InteractionStarted += Geq_InteractionStarted;
+		geq2.InteractionStarted += Geq_InteractionStarted;
+		geq3.InteractionStarted += Geq_InteractionStarted;
+		geq4.InteractionStarted += Geq_InteractionStarted;
+		geq1.GestureStarted += Geq_GestureStarted;
+		geq2.GestureStarted += Geq_GestureStarted;
+		geq3.GestureStarted += Geq_GestureStarted;
+		geq4.GestureStarted += Geq_GestureStarted;
+		geq1.GestureEnded += Geq_GestureEnded;
+		geq2.GestureEnded += Geq_GestureEnded;
+		geq3.GestureEnded += Geq_GestureEnded;
+		geq4.GestureEnded += Geq_GestureEnded;
+		geq1.SmoothRadiusChanged += Geq_SmoothRadiusChanged;
+		geq2.SmoothRadiusChanged += Geq_SmoothRadiusChanged;
+		geq3.SmoothRadiusChanged += Geq_SmoothRadiusChanged;
+		geq4.SmoothRadiusChanged += Geq_SmoothRadiusChanged;
 		form1 = this;
 		UIStyle.ApplyTheme(this);
+		AppIcon.Apply(this);
+		menu_main.BringToFront();
+		UpdateSlotButtons();
+		UpdateAmountUI();
+		ApplySmoothDragSetting();
+		history.Reset(BuildHistoryState());
+		UpdateUndoRedoButtons();
+		UpdateBypassVisual(false);
 		label4.ForeColor = UIStyle.Danger;
 		tsslConnectStatus.ForeColor = UIStyle.Danger;
 		string text = Environment.CurrentDirectory + "\\logo.bmp";
 		if (File.Exists(text))
 		{
 			pictureBox1.BackgroundImage = Image.FromFile(text);
+		}
+		if (pictureBox1.BackgroundImage == null)
+		{
+			pictureBox1.Paint += PictureBox1_Paint;
+		}
+	}
+
+	private void menu_about_Click(object sender, EventArgs e)
+	{
+		using AboutForm about = new AboutForm();
+		about.ShowDialog(this);
+	}
+
+	/// <summary>
+	/// Brand mark disegnato (usato quando non esiste logo.bmp): niente asset
+	/// esterni, solo token del design system.
+	/// </summary>
+	private void PictureBox1_Paint(object sender, PaintEventArgs e)
+	{
+		Graphics g = e.Graphics;
+		Rectangle r = pictureBox1.ClientRectangle;
+		if (r.Width < 40 || r.Height < 24)
+		{
+			return;
+		}
+		g.SmoothingMode = SmoothingMode.AntiAlias;
+		using (GraphicsPath path = UIStyle.RoundedPath(new Rectangle(0, 0, r.Width - 1, r.Height - 1), 8))
+		{
+			using (SolidBrush body = new SolidBrush(UIStyle.Surface))
+			{
+				g.FillPath(body, path);
+			}
+			using Pen border = new Pen(UIStyle.Border);
+			g.DrawPath(border, path);
+		}
+		using (LinearGradientBrush accent = new LinearGradientBrush(new Rectangle(0, 0, r.Width, 2), UIStyle.Accent, UIStyle.Secondary, 0f))
+		{
+			g.FillRectangle(accent, 6, 1, Math.Max(1, r.Width - 12), 2);
+		}
+		using (SolidBrush brand = new SolidBrush(UIStyle.Accent))
+		{
+			g.DrawString("]-[iDaEQ", UIStyle.FontDisplay, brand, 10f, 7f);
+		}
+		using (SolidBrush muted = new SolidBrush(UIStyle.TextMuted))
+		{
+			g.DrawString("CONTROL // 31 BAND", UIStyle.FontMicro, muted, 11f, 36f);
 		}
 	}
 
@@ -270,7 +421,7 @@ public class EQForm : Form
 		UIStyle.SetState(bar, text, color);
 	}
 
-	private void UpdateScrollBar(HScrollBar bar, int val)
+	private void UpdateScrollBar(CyberSlider bar, int val)
 	{
 		if (bar.InvokeRequired)
 		{
@@ -323,7 +474,9 @@ public class EQForm : Form
 
 	private void Geq1_GEQChange(int index, int value)
 	{
+		CancelTransition();
 		cur_para.eq_gain[0, index] = (ushort)value;
+		UpdateActiveSlotValue(0, index, value);
 		SetEQPara(0, index);
 		if (cur_para.edit_mode == 1)
 		{
@@ -335,7 +488,9 @@ public class EQForm : Form
 
 	private void Geq2_GEQChange(int index, int value)
 	{
+		CancelTransition();
 		cur_para.eq_gain[1, index] = (ushort)value;
+		UpdateActiveSlotValue(1, index, value);
 		SetEQPara(1, index);
 		if (cur_para.edit_mode == 1)
 		{
@@ -347,7 +502,9 @@ public class EQForm : Form
 
 	private void Geq3_GEQChange(int index, int value)
 	{
+		CancelTransition();
 		cur_para.eq_gain[2, index] = (ushort)value;
+		UpdateActiveSlotValue(2, index, value);
 		SetEQPara(2, index);
 		if (cur_para.edit_mode == 1)
 		{
@@ -359,7 +516,9 @@ public class EQForm : Form
 
 	private void Geq4_GEQChange(int index, int value)
 	{
+		CancelTransition();
 		cur_para.eq_gain[3, index] = (ushort)value;
+		UpdateActiveSlotValue(3, index, value);
 		SetEQPara(3, index);
 		if (cur_para.edit_mode == 1)
 		{
@@ -379,9 +538,540 @@ public class EQForm : Form
 		return raw >= 0 && raw <= 120;
 	}
 
+	private static ushort[,] CreateDefaultSlot()
+	{
+		ushort[,] slot = new ushort[ChannelCount, BandCount];
+		for (int channel = 0; channel < ChannelCount; channel++)
+		{
+			for (int band = 0; band < BandCount; band++)
+			{
+				slot[channel, band] = 60;
+			}
+		}
+		return slot;
+	}
+
+	private static void CopySlot(ushort[,] source, ushort[,] destination)
+	{
+		for (int channel = 0; channel < ChannelCount; channel++)
+		{
+			for (int band = 0; band < BandCount; band++)
+			{
+				destination[channel, band] = source[channel, band];
+			}
+		}
+	}
+
+	private ushort[,] ActiveSlot
+	{
+		get
+		{
+			return slotBActive ? slotB : slotA;
+		}
+	}
+
+	/// <summary>Curva base (pre-Amount) dello slot attivo.</summary>
+	private ushort[,] ActiveBase
+	{
+		get
+		{
+			return slotBActive ? baseB : baseA;
+		}
+	}
+
+	/// <summary>Percentuale Amount dello slot attivo (-100..200).</summary>
+	private int ActiveAmount
+	{
+		get
+		{
+			return slotBActive ? amountB : amountA;
+		}
+		set
+		{
+			if (slotBActive)
+			{
+				amountB = value;
+			}
+			else
+			{
+				amountA = value;
+			}
+		}
+	}
+
+	private GEQ GeqForChannel(int channel)
+	{
+		return channel switch
+		{
+			0 => geq1,
+			1 => geq2,
+			2 => geq3,
+			3 => geq4,
+			_ => null,
+		};
+	}
+
+	private void UpdateActiveSlotValue(int channel, int band, int value)
+	{
+		if (channel < 0 || channel >= 4 || band < 0 || band >= 31)
+		{
+			return;
+		}
+		int clamped = Math.Max(0, Math.Min(120, value));
+		ActiveSlot[channel, band] = (ushort)clamped;
+		// Fase 2: l'utente modifica il valore effettivo; la curva base si
+		// ricava con la trasformazione inversa dello scaling Amount.
+		// A 0% l'effettivo è sempre piatto: la base resta invariata.
+		if (ActiveAmount != 0)
+		{
+			ActiveBase[channel, band] = (ushort)EqCurveMath.InverseScale(clamped, ActiveAmount);
+		}
+	}
+
+	private void CopyCurrentGainsToActiveSlot()
+	{
+		for (int channel = 0; channel < 4; channel++)
+		{
+			for (int band = 0; band < 31; band++)
+			{
+				ActiveSlot[channel, band] = cur_para.eq_gain[channel, band];
+			}
+		}
+		SyncBaseFromCurrent();
+	}
+
+	/// <summary>
+	/// Riallinea la curva base dello slot attivo ai valori effettivi correnti
+	/// (usato da sync device, interruzione transizioni e copie slot).
+	/// A Amount 0% l'effettivo è piatto per definizione: la base non viene
+	/// sovrascritta (altrimenti si perderebbe la curva nascosta).
+	/// </summary>
+	private void SyncBaseFromCurrent()
+	{
+		if (ActiveAmount == 0)
+		{
+			return;
+		}
+		for (int channel = 0; channel < 4; channel++)
+		{
+			for (int band = 0; band < 31; band++)
+			{
+				ActiveBase[channel, band] = (ushort)EqCurveMath.InverseScale(cur_para.eq_gain[channel, band], ActiveAmount);
+			}
+		}
+	}
+
+	private void SyncActiveSlotFromCurrent()
+	{
+		CopyCurrentGainsToActiveSlot();
+	}
+
+	private void CancelTransition()
+	{
+		bool wasRunning = eqTransition.IsRunning;
+		eqTransition.Cancel();
+		if (wasRunning)
+		{
+			// Transizione interrotta: lo slot e la base tornano ai valori
+			// realmente applicati (cur_para), così lo storico resta coerente.
+			SyncActiveSlotFromCurrent();
+		}
+	}
+
+	private void BeginGainTransition(ushort[,] from, ushort[,] to, int durationMilliseconds)
+	{
+		eqTransition.Cancel();
+		eqTransition.Start(from, to, durationMilliseconds, ApplyTransitionStep);
+	}
+
+	private void ApplyTransitionStep(ushort[,] values, bool done)
+	{
+		for (int channel = 0; channel < ChannelCount; channel++)
+		{
+			GEQ geq = GeqForChannel(channel);
+			for (int band = 0; band < BandCount; band++)
+			{
+				int value = Math.Max(0, Math.Min(120, (int)values[channel, band]));
+				if (cur_para.eq_gain[channel, band] != (ushort)value)
+				{
+					cur_para.eq_gain[channel, band] = (ushort)value;
+					geq?.Set_Bar_ValueSilent(band, value);
+					SetEQPara((byte)channel, band);
+				}
+				ActiveSlot[channel, band] = (ushort)value;
+			}
+		}
+		if (done)
+		{
+			SyncActiveSlotFromCurrent();
+		}
+	}
+
+	private void UpdateSlotButtons()
+	{
+		UIStyle.SetState(btn_slot_a, "A", slotBActive ? UIStyle.SurfaceAlt : UIStyle.Accent);
+		UIStyle.SetState(btn_slot_b, "B", slotBActive ? UIStyle.Accent : UIStyle.SurfaceAlt);
+		UIStyle.SetState(btn_slot_copy, slotBActive ? "Copia B→A" : "Copia A→B", UIStyle.SurfaceAlt);
+	}
+
+	private void UpdateBypassVisual(bool bypassed)
+	{
+		if (InvokeRequired)
+		{
+			BeginInvoke(new Action<bool>(UpdateBypassVisual), bypassed);
+			return;
+		}
+		// Il device espone un bypass EQ globale (cmd 46/eq_passflag): equivale a una
+		// curva flat verso il DSP senza riscrivere le 124 bande e senza perdere la
+		// curva memorizzata. I fader restano visibili ma attenuati e non interattivi.
+		UpdateButton(btn_eqflag, "BYPASS", bypassed ? UIStyle.Warning : UIStyle.SurfaceAlt);
+		btn_eqflag.AccessibleDescription = bypassed
+			? "Bypass attivo: equalizzazione esclusa, i fader mantengono la curva"
+			: "Bypass disattivato: equalizzazione applicata";
+		geq1.SetDimmed(bypassed);
+		geq2.SetDimmed(bypassed);
+		geq3.SetDimmed(bypassed);
+		geq4.SetDimmed(bypassed);
+	}
+
+	private void SwitchSlot(bool useB)
+	{
+		if (slotBActive == useB)
+		{
+			UpdateSlotButtons();
+			return;
+		}
+		CopyCurrentGainsToActiveSlot();
+		CancelTransition();
+		slotBActive = useB;
+		ushort[,] start = (ushort[,])cur_para.eq_gain.Clone();
+		BeginGainTransition(start, ActiveSlot, SlotTransitionMs);
+		UpdateSlotButtons();
+		UpdateAmountUI();
+		CommitHistory();
+	}
+
+	private void CopyActiveSlotToOther()
+	{
+		CancelTransition();
+		CopyCurrentGainsToActiveSlot();
+		CopySlot(ActiveSlot, slotBActive ? slotA : slotB);
+		CopySlot(ActiveBase, slotBActive ? baseA : baseB);
+		UpdateSlotButtons();
+		CommitHistory();
+	}
+
 	private static bool IsValidFlag(int raw)
 	{
 		return raw == 0 || raw == 1;
+	}
+
+	// --- Fase 2, feature 1: cronologia Undo/Redo a snapshot ---
+
+	/// <summary>
+	/// Cattura lo stato completo (entrambi gli slot, basi, Amount, slot attivo).
+	/// Se una transizione è in corso registra il suo obiettivo, non i valori
+	/// intermedi dell'animazione.
+	/// </summary>
+	private EqHistoryState BuildHistoryState()
+	{
+		ushort[,] active = (ushort[,])ActiveSlot.Clone();
+		if (eqTransition.IsRunning)
+		{
+			ushort[,] target = eqTransition.Target;
+			if (target != null)
+			{
+				active = target;
+			}
+		}
+		return new EqHistoryState
+		{
+			SlotBActive = slotBActive,
+			AmountA = amountA,
+			AmountB = amountB,
+			BaseA = (ushort[,])baseA.Clone(),
+			BaseB = (ushort[,])baseB.Clone(),
+			SlotA = slotBActive ? (ushort[,])slotA.Clone() : active,
+			SlotB = slotBActive ? active : (ushort[,])slotB.Clone(),
+		};
+	}
+
+	private void CommitHistory()
+	{
+		history.Commit(BuildHistoryState());
+		UpdateUndoRedoButtons();
+	}
+
+	/// <summary>
+	/// Registra lo snapshot differito a fine gesto: aspetta ~300 ms perché il
+	/// debounce dei fader (100 ms) e gli specchi "Tutti i canali" (altri 100 ms)
+	/// abbiano tempo di applicarsi prima del confronto.
+	/// </summary>
+	private void ScheduleCommit()
+	{
+		timer_history.Stop();
+		timer_history.Start();
+	}
+
+	private void Geq_InteractionStarted()
+	{
+		// Rotella / tastiera: nessun gesto mouse, quindi il commit è solo differito.
+		ScheduleCommit();
+	}
+
+	private void Geq_GestureStarted()
+	{
+		// Fine dell'attività precedente + stato pre-gesto: un nuovo punto undo.
+		timer_history.Stop();
+		CommitHistory();
+	}
+
+	private void Geq_GestureEnded()
+	{
+		ScheduleCommit();
+	}
+
+	private void timer_history_Tick(object sender, EventArgs e)
+	{
+		timer_history.Stop();
+		CommitHistory();
+	}
+
+	private void UpdateUndoRedoButtons()
+	{
+		btn_undo.Enabled = history.CanUndo;
+		btn_redo.Enabled = history.CanRedo;
+	}
+
+	private void PerformUndo()
+	{
+		EqHistoryState target = history.Undo(BuildHistoryState());
+		if (target == null)
+		{
+			UpdateUndoRedoButtons();
+			return;
+		}
+		ApplyHistoryState(target);
+	}
+
+	private void PerformRedo()
+	{
+		EqHistoryState target = history.Redo(BuildHistoryState());
+		if (target == null)
+		{
+			UpdateUndoRedoButtons();
+			return;
+		}
+		ApplyHistoryState(target);
+	}
+
+	/// <summary>
+	/// Applica uno snapshot della cronologia: ripristina basi, slot effettivi,
+	/// Amount e slot attivo, poi anima i fader verso i valori effettivi con la
+	/// stessa transizione usata per lo slot A/B.
+	/// </summary>
+	private void ApplyHistoryState(EqHistoryState state)
+	{
+		if (state == null)
+		{
+			return;
+		}
+		CancelTransition();
+		CopySlot(state.BaseA, baseA);
+		CopySlot(state.BaseB, baseB);
+		CopySlot(state.SlotA, slotA);
+		CopySlot(state.SlotB, slotB);
+		amountA = state.AmountA;
+		amountB = state.AmountB;
+		slotBActive = state.SlotBActive;
+		UpdateSlotButtons();
+		UpdateAmountUI();
+		ushort[,] start = (ushort[,])cur_para.eq_gain.Clone();
+		BeginGainTransition(start, ActiveSlot, SlotTransitionMs);
+		UpdateUndoRedoButtons();
+	}
+
+	// --- Fase 2, feature 2: slider Amount ---
+
+	private static int ClampAmount(int value)
+	{
+		return Math.Max(EqCurveMath.AmountMinPercent, Math.Min(EqCurveMath.AmountMaxPercent, value));
+	}
+
+	/// <summary>
+	/// Ricalcola i valori effettivi dello slot attivo dalla curva base e
+	/// dall'Amount corrente, aggiornando fader, cur_para, slot e DSP.
+	/// </summary>
+	private void RecomputeEffectiveGains()
+	{
+		int amount = ActiveAmount;
+		for (int channel = 0; channel < ChannelCount; channel++)
+		{
+			GEQ geq = GeqForChannel(channel);
+			for (int band = 0; band < BandCount; band++)
+			{
+				int effective = EqCurveMath.ScaleAmount(ActiveBase[channel, band], amount);
+				if (cur_para.eq_gain[channel, band] != (ushort)effective)
+				{
+					cur_para.eq_gain[channel, band] = (ushort)effective;
+					ActiveSlot[channel, band] = (ushort)effective;
+					geq?.Set_Bar_ValueSilent(band, effective);
+					SetEQPara((byte)channel, band);
+				}
+			}
+		}
+	}
+
+	private void UpdateAmountUI()
+	{
+		suppressAmount = true;
+		try
+		{
+			sld_amount.Value = ActiveAmount;
+		}
+		finally
+		{
+			suppressAmount = false;
+		}
+		lbl_amount_val.Text = ActiveAmount + "%";
+	}
+
+	private void sld_amount_ValueChanged(object sender, EventArgs e)
+	{
+		if (suppressAmount)
+		{
+			return;
+		}
+		// Prima di cambiare Amount si allinea la base ai valori effettivi
+		// della transizione in corso (se presente), poi si ricalcola.
+		CancelTransition();
+		ActiveAmount = ClampAmount(sld_amount.Value);
+		UpdateAmountUI();
+		RecomputeEffectiveGains();
+		ScheduleCommit();
+	}
+
+	private void sld_amount_MouseDoubleClick(object sender, MouseEventArgs e)
+	{
+		if (e.Button == MouseButtons.Left)
+		{
+			// Doppio clic: riporta Amount al 100% (nessuno scaling).
+			sld_amount.Value = EqCurveMath.AmountDefaultPercent;
+		}
+	}
+
+	// --- Fase 2, feature 1: Undo / Redo / Flatten da toolbar e scorciatoie ---
+
+	protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+	{
+		if (keyData == (Keys.Control | Keys.Z))
+		{
+			PerformUndo();
+			return true;
+		}
+		if (keyData == (Keys.Control | Keys.Y) || keyData == (Keys.Control | Keys.Shift | Keys.Z))
+		{
+			PerformRedo();
+			return true;
+		}
+		return base.ProcessCmdKey(ref msg, keyData);
+	}
+
+	private void btn_undo_Click(object sender, EventArgs e)
+	{
+		PerformUndo();
+	}
+
+	private void btn_redo_Click(object sender, EventArgs e)
+	{
+		PerformRedo();
+	}
+
+	/// <summary>
+	/// Flatten (Fase 2, feature 1): riporta tutte le bande dello slot attivo a
+	/// 0 dB con la Smooth Transition; la curva base viene azzerata anch'essa.
+	/// </summary>
+	private void btn_flatten_Click(object sender, EventArgs e)
+	{
+		for (int channel = 0; channel < ChannelCount; channel++)
+		{
+			for (int band = 0; band < BandCount; band++)
+			{
+				ActiveBase[channel, band] = EqCurveMath.UnityRaw;
+				ActiveSlot[channel, band] = EqCurveMath.UnityRaw;
+			}
+		}
+		ushort[,] start = (ushort[,])cur_para.eq_gain.Clone();
+		BeginGainTransition(start, ActiveSlot, PresetTransitionMs);
+		CommitHistory();
+	}
+
+	// --- Fase 2, feature 3: toggle Smooth Drag e raggio R ---
+
+	private void ApplySmoothDragSetting()
+	{
+		geq1.SmoothDragEnabled = smoothDragOn;
+		geq2.SmoothDragEnabled = smoothDragOn;
+		geq3.SmoothDragEnabled = smoothDragOn;
+		geq4.SmoothDragEnabled = smoothDragOn;
+		UpdateButton(btn_smooth, smoothDragOn ? "MORBIDO ON" : "MORBIDO", smoothDragOn ? UIStyle.Accent : UIStyle.SurfaceAlt);
+	}
+
+	private void btn_smooth_Click(object sender, EventArgs e)
+	{
+		smoothDragOn = !smoothDragOn;
+		ApplySmoothDragSetting();
+	}
+
+	private void cb_radius_SelectedIndexChanged(object sender, EventArgs e)
+	{
+		if (suppressRadius || cb_radius.SelectedItem == null)
+		{
+			return;
+		}
+		suppressRadius = true;
+		try
+		{
+			int radius = ParseRadius(cb_radius.SelectedItem.ToString());
+			geq1.SmoothRadius = radius;
+			geq2.SmoothRadius = radius;
+			geq3.SmoothRadius = radius;
+			geq4.SmoothRadius = radius;
+		}
+		finally
+		{
+			suppressRadius = false;
+		}
+	}
+
+	private void Geq_SmoothRadiusChanged(int radius)
+	{
+		if (suppressRadius)
+		{
+			return;
+		}
+		suppressRadius = true;
+		try
+		{
+			string text = radius.ToString();
+			if (cb_radius.SelectedItem == null || cb_radius.SelectedItem.ToString() != text)
+			{
+				cb_radius.SelectedItem = text;
+			}
+			geq1.SmoothRadius = radius;
+			geq2.SmoothRadius = radius;
+			geq3.SmoothRadius = radius;
+			geq4.SmoothRadius = radius;
+		}
+		finally
+		{
+			suppressRadius = false;
+		}
+	}
+
+	private static int ParseRadius(string text)
+	{
+		return int.TryParse(text, out int value) ? Math.Max(0, Math.Min(10, value)) : 3;
 	}
 
 	private bool IsValidPreset(para p)
@@ -405,6 +1095,23 @@ public class EQForm : Form
 			}
 		}
 		return true;
+	}
+
+	private void CopyNonEqParameters(para source, para destination)
+	{
+		destination.in_vol = source.in_vol;
+		destination.bbe_flag = source.bbe_flag;
+		destination.edit_mode = source.edit_mode;
+		destination.eq_passflag = source.eq_passflag;
+		for (int channel = 0; channel < source.Max_GEQCH; channel++)
+		{
+			destination.out_vol[channel] = source.out_vol[channel];
+			destination.mute_flag[channel] = source.mute_flag[channel];
+			destination.delay[channel] = source.delay[channel];
+			destination.lowpass[channel] = source.lowpass[channel];
+			destination.highpass[channel] = source.highpass[channel];
+			destination.eq_cur_ch[channel] = source.eq_cur_ch[channel];
+		}
 	}
 
 	/// <summary>
@@ -588,14 +1295,7 @@ public class EQForm : Form
 		case 37:
 			num2 = 6;
 			cur_para.eq_passflag = rec_data[num2++];
-			if (cur_para.eq_passflag == 1)
-			{
-				UpdateButton(btn_eqflag, "BYPASS", UIStyle.Warning);
-			}
-			else
-			{
-				UpdateButton(btn_eqflag, "BYPASS", UIStyle.SurfaceAlt);
-			}
+			UpdateBypassVisual(cur_para.eq_passflag == 1);
 			break;
 		case 38:
 		{
@@ -606,19 +1306,19 @@ public class EQForm : Form
 				cur_para.eq_gain[num3, num] = rec_data[num2++];
 				if (num3 == 0)
 				{
-					geq1.Set_Bar_Value(num, cur_para.eq_gain[num3, num]);
+					geq1.Set_Bar_ValueSilent(num, cur_para.eq_gain[num3, num]);
 				}
 				if (num3 == 1)
 				{
-					geq2.Set_Bar_Value(num, cur_para.eq_gain[num3, num]);
+					geq2.Set_Bar_ValueSilent(num, cur_para.eq_gain[num3, num]);
 				}
 				if (num3 == 2)
 				{
-					geq3.Set_Bar_Value(num, cur_para.eq_gain[num3, num]);
+					geq3.Set_Bar_ValueSilent(num, cur_para.eq_gain[num3, num]);
 				}
 				if (num3 == 3)
 				{
-					geq4.Set_Bar_Value(num, cur_para.eq_gain[num3, num]);
+					geq4.Set_Bar_ValueSilent(num, cur_para.eq_gain[num3, num]);
 				}
 			}
 			break;
@@ -928,14 +1628,17 @@ public class EQForm : Form
 		}
 	}
 
-	private void Start_writePara()
+	private void Start_writePara(bool includeEq = true)
 	{
+		sendEqOnDownload = includeEq;
 		timer_download.Enabled = true;
 	}
 
 	private void timer_download_Tick(object sender, EventArgs e)
 	{
 		timer_download.Enabled = false;
+		bool includeEq = sendEqOnDownload;
+		sendEqOnDownload = true;
 		SetInvol();
 		SetBBEFlag();
 		Send_Edit();
@@ -960,11 +1663,14 @@ public class EQForm : Form
 		{
 			SetHighPass(b);
 		}
-		for (byte b = 0; b < 4; b++)
+		if (includeEq)
 		{
-			for (int i = 0; i < 31; i++)
+			for (byte b = 0; b < 4; b++)
 			{
-				SetEQPara(b, i);
+				for (int i = 0; i < 31; i++)
+				{
+					SetEQPara(b, i);
+				}
 			}
 		}
 	}
@@ -1209,14 +1915,28 @@ public class EQForm : Form
 		if (cur_para.eq_passflag == 0)
 		{
 			cur_para.eq_passflag = 1;
-			UpdateButton(btn_eqflag, "BYPASS", UIStyle.Warning);
 		}
 		else
 		{
 			cur_para.eq_passflag = 0;
-			UpdateButton(btn_eqflag, "BYPASS", UIStyle.SurfaceAlt);
 		}
+		UpdateBypassVisual(cur_para.eq_passflag == 1);
 		SetEQFlag();
+	}
+
+	private void btn_slot_a_Click(object sender, EventArgs e)
+	{
+		SwitchSlot(useB: false);
+	}
+
+	private void btn_slot_b_Click(object sender, EventArgs e)
+	{
+		SwitchSlot(useB: true);
+	}
+
+	private void btn_slot_copy_Click(object sender, EventArgs e)
+	{
+		CopyActiveSlotToOther();
 	}
 
 	private void outvol1_ValueChanged(object sender, EventArgs e)
@@ -1546,9 +2266,18 @@ public class EQForm : Form
 
 	private static int HexNibble(char c)
 	{
-		if (c >= '0' && c <= '9') return c - '0';
-		if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-		if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+		if (c >= '0' && c <= '9')
+		{
+			return c - '0';
+		}
+		if (c >= 'a' && c <= 'f')
+		{
+			return c - 'a' + 10;
+		}
+		if (c >= 'A' && c <= 'F')
+		{
+			return c - 'A' + 10;
+		}
 		return -1;
 	}
 
@@ -1627,93 +2356,88 @@ public class EQForm : Form
 				MessageBox.Show("Parametri fuori intervallo: file non applicato.", "Errore", MessageBoxButtons.OK, MessageBoxIcon.Error);
 				return;
 			}
-			cur_para.parsePara(cur_para, array);
+			ushort[,] startGains = (ushort[,])cur_para.eq_gain.Clone();
+			ushort[,] targetGains = (ushort[,])loaded.eq_gain.Clone();
+			CopyNonEqParameters(loaded, cur_para);
 			send_para_enable = false;
-			if (cur_para.bbe_flag == 0)
+			try
 			{
-				UpdateButton(btn_bbe, "BBE OFF", UIStyle.SurfaceAlt);
-			}
-			else
-			{
-				UpdateButton(btn_bbe, "BBE ON", UIStyle.Accent);
-			}
-			if (cur_para.mute_flag[0] == 0)
-			{
-				UpdateButton(mute_1, "ATTIVO", UIStyle.SurfaceAlt);
-			}
-			else
-			{
-				UpdateButton(mute_1, "MUTO", UIStyle.DangerFill);
-			}
-			if (cur_para.mute_flag[1] == 0)
-			{
-				UpdateButton(mute_2, "ATTIVO", UIStyle.SurfaceAlt);
-			}
-			else
-			{
-				UpdateButton(mute_2, "MUTO", UIStyle.DangerFill);
-			}
-			if (cur_para.mute_flag[2] == 0)
-			{
-				UpdateButton(mute_3, "ATTIVO", UIStyle.SurfaceAlt);
-			}
-			else
-			{
-				UpdateButton(mute_3, "MUTO", UIStyle.DangerFill);
-			}
-			if (cur_para.mute_flag[3] == 0)
-			{
-				UpdateButton(mute_4, "ATTIVO", UIStyle.SurfaceAlt);
-			}
-			else
-			{
-				UpdateButton(mute_4, "MUTO", UIStyle.DangerFill);
-			}
-			UpdateScrollBar(In_vol, cur_para.in_vol);
-			if (cur_para.eq_passflag == 1)
-			{
-				UpdateButton(btn_eqflag, "BYPASS", UIStyle.Warning);
-			}
-			else
-			{
-				UpdateButton(btn_eqflag, "BYPASS", UIStyle.SurfaceAlt);
-			}
-			for (int i = 0; i < 4; i++)
-			{
-				for (int j = 0; j < 31; j++)
+				if (cur_para.bbe_flag == 0)
 				{
-					if (i == 0)
-					{
-						geq1.Set_Bar_Value(j, cur_para.eq_gain[i, j]);
-					}
-					if (i == 1)
-					{
-						geq2.Set_Bar_Value(j, cur_para.eq_gain[i, j]);
-					}
-					if (i == 2)
-					{
-						geq3.Set_Bar_Value(j, cur_para.eq_gain[i, j]);
-					}
-					if (i == 3)
-					{
-						geq4.Set_Bar_Value(j, cur_para.eq_gain[i, j]);
-					}
+					UpdateButton(btn_bbe, "BBE OFF", UIStyle.SurfaceAlt);
+				}
+				else
+				{
+					UpdateButton(btn_bbe, "BBE ON", UIStyle.Accent);
+				}
+				if (cur_para.mute_flag[0] == 0)
+				{
+					UpdateButton(mute_1, "ATTIVO", UIStyle.SurfaceAlt);
+				}
+				else
+				{
+					UpdateButton(mute_1, "MUTO", UIStyle.DangerFill);
+				}
+				if (cur_para.mute_flag[1] == 0)
+				{
+					UpdateButton(mute_2, "ATTIVO", UIStyle.SurfaceAlt);
+				}
+				else
+				{
+					UpdateButton(mute_2, "MUTO", UIStyle.DangerFill);
+				}
+				if (cur_para.mute_flag[2] == 0)
+				{
+					UpdateButton(mute_3, "ATTIVO", UIStyle.SurfaceAlt);
+				}
+				else
+				{
+					UpdateButton(mute_3, "MUTO", UIStyle.DangerFill);
+				}
+				if (cur_para.mute_flag[3] == 0)
+				{
+					UpdateButton(mute_4, "ATTIVO", UIStyle.SurfaceAlt);
+				}
+				else
+				{
+					UpdateButton(mute_4, "MUTO", UIStyle.DangerFill);
+				}
+				UpdateScrollBar(In_vol, cur_para.in_vol);
+				UpdateBypassVisual(cur_para.eq_passflag == 1);
+				UpdateScrollBar(outvol1, cur_para.out_vol[0]);
+				UpdateScrollBar(outvol2, cur_para.out_vol[1]);
+				UpdateScrollBar(outvol3, cur_para.out_vol[2]);
+				UpdateScrollBar(outvol4, cur_para.out_vol[3]);
+				if (cur_para.edit_mode == 1)
+				{
+					UpdateCheckBox(cb_together, val: true);
+				}
+				else
+				{
+					UpdateCheckBox(cb_together, val: false);
 				}
 			}
-			UpdateScrollBar(outvol1, cur_para.out_vol[0]);
-			UpdateScrollBar(outvol2, cur_para.out_vol[1]);
-			UpdateScrollBar(outvol3, cur_para.out_vol[2]);
-			UpdateScrollBar(outvol4, cur_para.out_vol[3]);
-			if (cur_para.edit_mode == 1)
+			finally
 			{
-				UpdateCheckBox(cb_together, val: true);
+				send_para_enable = true;
 			}
-			else
+			// Fase 2, feature 2: il file contiene la curva effettiva salvata;
+			// diventa la base dello slot attivo (trasformata inversa rispetto
+			// all'Amount corrente) e l'obiettivo della transizione è la curva
+			// riscalata: con Amount 0% si applica una curva piatta.
+			int amount = ActiveAmount;
+			ushort[,] effectiveTarget = new ushort[ChannelCount, BandCount];
+			for (int channel = 0; channel < ChannelCount; channel++)
 			{
-				UpdateCheckBox(cb_together, val: false);
+				for (int band = 0; band < BandCount; band++)
+				{
+					ActiveBase[channel, band] = (ushort)EqCurveMath.InverseScale(targetGains[channel, band], amount);
+					effectiveTarget[channel, band] = (ushort)EqCurveMath.ScaleAmount(ActiveBase[channel, band], amount);
+				}
 			}
-			send_para_enable = true;
-			Start_writePara();
+			Start_writePara(includeEq: false);
+			BeginGainTransition(startGains, effectiveTarget, PresetTransitionMs);
+			CommitHistory();
 		}
 		catch (Exception ex)
 		{
@@ -1730,6 +2454,7 @@ public class EQForm : Form
 	{
 		form1.Invoke((MethodInvoker)(() =>
 		{
+			CancelTransition();
 			timer_upload.Start();
 		}));
 		read_state = 0;
@@ -1795,6 +2520,11 @@ public class EQForm : Form
 			timer_upload.Enabled = false;
 			timer_upload.Interval = 50;
 			send_para_enable = true;
+			SyncActiveSlotFromCurrent();
+			// La sincronizza riallinea la cronologia allo stato del device:
+			// nuovo punto di partenza, le pile undo/redo vengono azzerate.
+			history.Reset(BuildHistoryState());
+			UpdateUndoRedoButtons();
 			break;
 		}
 	}
@@ -1808,6 +2538,8 @@ public class EQForm : Form
 	{
 		if (disposing)
 		{
+			eqTransition.Dispose();
+
 			// P6: chiudere trasporto HID (StopAutoConnect -> Dispose) su dispose
 			if (CDProcess != null)
 			{
@@ -1829,6 +2561,9 @@ public class EQForm : Form
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
             this.tsslConnectStatus = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStripStatusLabel1 = new System.Windows.Forms.ToolStripStatusLabel();
+            this.menu_main = new System.Windows.Forms.MenuStrip();
+            this.menu_help = new System.Windows.Forms.ToolStripMenuItem();
+            this.menu_about = new System.Windows.Forms.ToolStripMenuItem();
             this.timer1 = new System.Windows.Forms.Timer(this.components);
             this.tm_flush = new System.Windows.Forms.Timer(this.components);
             this.timer_download = new System.Windows.Forms.Timer(this.components);
@@ -1842,7 +2577,7 @@ public class EQForm : Form
             this.btn_Color = new System.Windows.Forms.Button();
             this.btn_eqflag = new System.Windows.Forms.Button();
             this.label1 = new System.Windows.Forms.Label();
-            this.In_vol = new System.Windows.Forms.HScrollBar();
+            this.In_vol = new EQControl.CyberSlider();
             this.btn_load_from_pc = new System.Windows.Forms.Button();
             this.btn_save_pc = new System.Windows.Forms.Button();
             this.groupBox2 = new System.Windows.Forms.GroupBox();
@@ -1854,7 +2589,7 @@ public class EQForm : Form
             this.geq1 = new EQControl.GEQ();
             this.geq3 = new EQControl.GEQ();
             this.panel1 = new System.Windows.Forms.Panel();
-            this.cb_together = new System.Windows.Forms.CheckBox();
+            this.cb_together = new EQControl.CyberCheckBox();
             this.mute_1 = new System.Windows.Forms.Button();
             this.mute_2 = new System.Windows.Forms.Button();
             this.mute_3 = new System.Windows.Forms.Button();
@@ -1862,28 +2597,45 @@ public class EQForm : Form
             this.groupBox3 = new System.Windows.Forms.GroupBox();
             this.ll_outvol4 = new System.Windows.Forms.Label();
             this.label10 = new System.Windows.Forms.Label();
-            this.outvol4 = new System.Windows.Forms.HScrollBar();
+            this.outvol4 = new EQControl.CyberSlider();
             this.ll_outvol3 = new System.Windows.Forms.Label();
             this.label8 = new System.Windows.Forms.Label();
-            this.outvol3 = new System.Windows.Forms.HScrollBar();
+            this.outvol3 = new EQControl.CyberSlider();
             this.ll_outvol2 = new System.Windows.Forms.Label();
             this.label6 = new System.Windows.Forms.Label();
-            this.outvol2 = new System.Windows.Forms.HScrollBar();
+            this.outvol2 = new EQControl.CyberSlider();
             this.ll_outvol1 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
-            this.outvol1 = new System.Windows.Forms.HScrollBar();
+            this.outvol1 = new EQControl.CyberSlider();
             this.groupBox8 = new System.Windows.Forms.GroupBox();
             this.btn_reload = new System.Windows.Forms.Button();
             this.btn_mode_save = new System.Windows.Forms.Button();
-            this.cb_para_mode_reload = new System.Windows.Forms.ComboBox();
+            this.cb_para_mode_reload = new EQControl.CyberComboBox();
             this.label18 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.btn_mode_reload = new System.Windows.Forms.Button();
-            this.cb_para_mode_save = new System.Windows.Forms.ComboBox();
+            this.cb_para_mode_save = new EQControl.CyberComboBox();
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.groupBox4 = new System.Windows.Forms.GroupBox();
+            this.panel_ab = new System.Windows.Forms.Panel();
+            this.lbl_ab = new System.Windows.Forms.Label();
+            this.btn_slot_a = new System.Windows.Forms.Button();
+            this.btn_slot_b = new System.Windows.Forms.Button();
+            this.btn_slot_copy = new System.Windows.Forms.Button();
+            this.panel_tools = new System.Windows.Forms.Panel();
+            this.btn_undo = new System.Windows.Forms.Button();
+            this.btn_redo = new System.Windows.Forms.Button();
+            this.btn_flatten = new System.Windows.Forms.Button();
+            this.lbl_amount = new System.Windows.Forms.Label();
+            this.sld_amount = new EQControl.CyberSlider();
+            this.lbl_amount_val = new System.Windows.Forms.Label();
+            this.btn_smooth = new System.Windows.Forms.Button();
+            this.lbl_radius = new System.Windows.Forms.Label();
+            this.cb_radius = new System.Windows.Forms.ComboBox();
+            this.timer_history = new System.Windows.Forms.Timer(this.components);
             this.statusStrip1.SuspendLayout();
+            this.menu_main.SuspendLayout();
             this.gp_linkinfo.SuspendLayout();
             this.groupBox1.SuspendLayout();
             this.groupBox2.SuspendLayout();
@@ -1895,6 +2647,8 @@ public class EQForm : Form
             this.groupBox8.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
             this.groupBox4.SuspendLayout();
+            this.panel_ab.SuspendLayout();
+            this.panel_tools.SuspendLayout();
             this.SuspendLayout();
             // 
             // statusStrip1
@@ -1903,7 +2657,7 @@ public class EQForm : Form
             this.statusStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.tsslConnectStatus,
             this.toolStripStatusLabel1});
-            this.statusStrip1.Location = new System.Drawing.Point(0, 648);
+            this.statusStrip1.Location = new System.Drawing.Point(0, 674);
             this.statusStrip1.Name = "statusStrip1";
             this.statusStrip1.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.statusStrip1.Size = new System.Drawing.Size(1267, 22);
@@ -1922,6 +2676,37 @@ public class EQForm : Form
             this.toolStripStatusLabel1.Name = "toolStripStatusLabel1";
             this.toolStripStatusLabel1.Size = new System.Drawing.Size(103, 17);
             this.toolStripStatusLabel1.Text = "Stato connessione";
+            // 
+            // menu_main
+            // 
+            this.menu_main.AutoSize = false;
+            this.menu_main.BackColor = UIStyle.Surface;
+            this.menu_main.Dock = System.Windows.Forms.DockStyle.Top;
+            this.menu_main.Font = UIStyle.FontBold;
+            this.menu_main.ForeColor = UIStyle.TextPrimary;
+            this.menu_main.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.menu_help});
+            this.menu_main.Location = new System.Drawing.Point(0, 0);
+            this.menu_main.Name = "menu_main";
+            this.menu_main.Size = new System.Drawing.Size(1267, 26);
+            this.menu_main.TabIndex = 47;
+            this.menu_main.Text = "menu_main";
+            // 
+            // menu_help
+            // 
+            this.menu_help.Name = "menu_help";
+            this.menu_help.Size = new System.Drawing.Size(51, 22);
+            this.menu_help.Text = "&Aiuto";
+            // 
+            // menu_about
+            // 
+            this.menu_about.Name = "menu_about";
+            this.menu_about.ShortcutKeys = System.Windows.Forms.Keys.F1;
+            this.menu_about.Size = new System.Drawing.Size(214, 24);
+            this.menu_about.Text = "&Informazioni su ]-[iDaEQ";
+            this.menu_about.Click += new System.EventHandler(this.menu_about_Click);
+            this.menu_help.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.menu_about});
             // 
             // timer1
             // 
@@ -1949,7 +2734,7 @@ public class EQForm : Form
             this.gp_linkinfo.BackColor = System.Drawing.Color.Transparent;
             this.gp_linkinfo.Controls.Add(this.label4);
             this.gp_linkinfo.FlatStyle = System.Windows.Forms.FlatStyle.Popup;
-            this.gp_linkinfo.Location = new System.Drawing.Point(1090, 93);
+            this.gp_linkinfo.Location = new System.Drawing.Point(1090, 119);
             this.gp_linkinfo.Name = "gp_linkinfo";
             this.gp_linkinfo.Size = new System.Drawing.Size(170, 43);
             this.gp_linkinfo.TabIndex = 41;
@@ -1959,8 +2744,8 @@ public class EQForm : Form
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Font = new System.Drawing.Font("Segoe UI Semibold", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label4.ForeColor = System.Drawing.Color.Red;
+            this.label4.Font = UIStyle.FontWarning;
+            this.label4.ForeColor = UIStyle.Danger;
             this.label4.Location = new System.Drawing.Point(6, 14);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(171, 21);
@@ -1976,7 +2761,7 @@ public class EQForm : Form
             this.groupBox1.Controls.Add(this.btn_eqflag);
             this.groupBox1.Controls.Add(this.label1);
             this.groupBox1.Controls.Add(this.In_vol);
-            this.groupBox1.Location = new System.Drawing.Point(0, 3);
+            this.groupBox1.Location = new System.Drawing.Point(0, 29);
             this.groupBox1.Name = "groupBox1";
             this.groupBox1.Size = new System.Drawing.Size(353, 142);
             this.groupBox1.TabIndex = 42;
@@ -1986,7 +2771,7 @@ public class EQForm : Form
             // btn_bbe
             // 
             this.btn_bbe.BackColor = UIStyle.SurfaceAlt;
-            this.btn_bbe.Font = new System.Drawing.Font("Segoe UI Semibold", 11F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btn_bbe.Font = UIStyle.FontWarning;
             this.btn_bbe.Location = new System.Drawing.Point(158, 55);
             this.btn_bbe.Name = "btn_bbe";
             this.btn_bbe.Size = new System.Drawing.Size(75, 75);
@@ -2030,7 +2815,7 @@ public class EQForm : Form
             // btn_eqflag
             // 
             this.btn_eqflag.BackColor = UIStyle.SurfaceAlt;
-            this.btn_eqflag.Font = new System.Drawing.Font("Segoe UI Semibold", 11F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btn_eqflag.Font = UIStyle.FontWarning;
             this.btn_eqflag.Location = new System.Drawing.Point(61, 56);
             this.btn_eqflag.Name = "btn_eqflag";
             this.btn_eqflag.Size = new System.Drawing.Size(75, 75);
@@ -2085,7 +2870,7 @@ public class EQForm : Form
             this.groupBox2.Controls.Add(this.tabControl1);
             this.groupBox2.Controls.Add(this.geq1);
             this.groupBox2.Controls.Add(this.geq3);
-            this.groupBox2.Location = new System.Drawing.Point(5, 148);
+            this.groupBox2.Location = new System.Drawing.Point(5, 174);
             this.groupBox2.Name = "groupBox2";
             this.groupBox2.Size = new System.Drawing.Size(1255, 453);
             this.groupBox2.TabIndex = 43;
@@ -2140,14 +2925,14 @@ public class EQForm : Form
             // 
             // geq1
             // 
-            this.geq1.Location = new System.Drawing.Point(0, 14);
+            this.geq1.Location = new System.Drawing.Point(0, 16);
             this.geq1.Name = "geq1";
             this.geq1.Size = new System.Drawing.Size(1245, 214);
             this.geq1.TabIndex = 0;
             // 
             // geq3
             // 
-            this.geq3.Location = new System.Drawing.Point(6, 230);
+            this.geq3.Location = new System.Drawing.Point(6, 232);
             this.geq3.Name = "geq3";
             this.geq3.Size = new System.Drawing.Size(1244, 214);
             this.geq3.TabIndex = 1;
@@ -2155,7 +2940,7 @@ public class EQForm : Form
             // panel1
             // 
             this.panel1.Controls.Add(this.cb_together);
-            this.panel1.Location = new System.Drawing.Point(12, 607);
+            this.panel1.Location = new System.Drawing.Point(12, 633);
             this.panel1.Name = "panel1";
             this.panel1.Size = new System.Drawing.Size(281, 35);
             this.panel1.TabIndex = 2;
@@ -2163,19 +2948,20 @@ public class EQForm : Form
             // cb_together
             // 
             this.cb_together.AutoSize = true;
-            this.cb_together.Font = new System.Drawing.Font("Segoe UI Semibold", 10.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.cb_together.Font = UIStyle.FontTitle;
             this.cb_together.Location = new System.Drawing.Point(9, 8);
             this.cb_together.Name = "cb_together";
             this.cb_together.Size = new System.Drawing.Size(106, 23);
             this.cb_together.TabIndex = 0;
             this.cb_together.Text = "Tutti i canali";
-            this.cb_together.UseVisualStyleBackColor = true;
+            this.cb_together.AccessibleName = "Applica le modifiche a tutti i canali";
+            this.cb_together.UseVisualStyleBackColor = false;
             this.cb_together.CheckedChanged += new System.EventHandler(this.cb_together_CheckedChanged);
             // 
             // mute_1
             // 
             this.mute_1.BackColor = System.Drawing.Color.White;
-            this.mute_1.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.mute_1.Font = UIStyle.FontBold;
             this.mute_1.Location = new System.Drawing.Point(286, 12);
             this.mute_1.Name = "mute_1";
             this.mute_1.Size = new System.Drawing.Size(75, 25);
@@ -2187,7 +2973,7 @@ public class EQForm : Form
             // mute_2
             // 
             this.mute_2.BackColor = System.Drawing.Color.White;
-            this.mute_2.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.mute_2.Font = UIStyle.FontBold;
             this.mute_2.Location = new System.Drawing.Point(286, 43);
             this.mute_2.Name = "mute_2";
             this.mute_2.Size = new System.Drawing.Size(75, 25);
@@ -2200,7 +2986,7 @@ public class EQForm : Form
             // mute_3
             // 
             this.mute_3.BackColor = System.Drawing.Color.White;
-            this.mute_3.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.mute_3.Font = UIStyle.FontBold;
             this.mute_3.Location = new System.Drawing.Point(286, 74);
             this.mute_3.Name = "mute_3";
             this.mute_3.Size = new System.Drawing.Size(75, 25);
@@ -2212,7 +2998,7 @@ public class EQForm : Form
             // mute_4
             // 
             this.mute_4.BackColor = System.Drawing.Color.White;
-            this.mute_4.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.mute_4.Font = UIStyle.FontBold;
             this.mute_4.Location = new System.Drawing.Point(286, 105);
             this.mute_4.Name = "mute_4";
             this.mute_4.Size = new System.Drawing.Size(75, 25);
@@ -2240,7 +3026,7 @@ public class EQForm : Form
             this.groupBox3.Controls.Add(this.mute_1);
             this.groupBox3.Controls.Add(this.label3);
             this.groupBox3.Controls.Add(this.outvol1);
-            this.groupBox3.Location = new System.Drawing.Point(359, 7);
+            this.groupBox3.Location = new System.Drawing.Point(359, 33);
             this.groupBox3.Name = "groupBox3";
             this.groupBox3.Size = new System.Drawing.Size(372, 138);
             this.groupBox3.TabIndex = 43;
@@ -2383,7 +3169,7 @@ public class EQForm : Form
             this.groupBox8.Controls.Add(this.label2);
             this.groupBox8.Controls.Add(this.btn_mode_reload);
             this.groupBox8.Controls.Add(this.cb_para_mode_save);
-            this.groupBox8.Location = new System.Drawing.Point(737, 12);
+            this.groupBox8.Location = new System.Drawing.Point(737, 38);
             this.groupBox8.Name = "groupBox8";
             this.groupBox8.Size = new System.Drawing.Size(222, 133);
             this.groupBox8.TabIndex = 34;
@@ -2403,9 +3189,9 @@ public class EQForm : Form
             // 
             // btn_mode_save
             // 
-            this.btn_mode_save.Location = new System.Drawing.Point(161, 12);
+            this.btn_mode_save.Location = new System.Drawing.Point(148, 12);
             this.btn_mode_save.Name = "btn_mode_save";
-            this.btn_mode_save.Size = new System.Drawing.Size(56, 23);
+            this.btn_mode_save.Size = new System.Drawing.Size(68, 23);
             this.btn_mode_save.TabIndex = 37;
             this.btn_mode_save.Text = "Salva";
             this.btn_mode_save.UseVisualStyleBackColor = true;
@@ -2433,7 +3219,7 @@ public class EQForm : Form
             "16"});
             this.cb_para_mode_reload.Location = new System.Drawing.Point(86, 48);
             this.cb_para_mode_reload.Name = "cb_para_mode_reload";
-            this.cb_para_mode_reload.Size = new System.Drawing.Size(69, 21);
+            this.cb_para_mode_reload.Size = new System.Drawing.Size(58, 21);
             this.cb_para_mode_reload.TabIndex = 36;
             this.cb_para_mode_reload.Text = "1";
             // 
@@ -2457,9 +3243,9 @@ public class EQForm : Form
             // 
             // btn_mode_reload
             // 
-            this.btn_mode_reload.Location = new System.Drawing.Point(161, 47);
+            this.btn_mode_reload.Location = new System.Drawing.Point(148, 47);
             this.btn_mode_reload.Name = "btn_mode_reload";
-            this.btn_mode_reload.Size = new System.Drawing.Size(56, 23);
+            this.btn_mode_reload.Size = new System.Drawing.Size(68, 23);
             this.btn_mode_reload.TabIndex = 33;
             this.btn_mode_reload.Text = "Richiama";
             this.btn_mode_reload.UseVisualStyleBackColor = true;
@@ -2487,14 +3273,14 @@ public class EQForm : Form
             "16"});
             this.cb_para_mode_save.Location = new System.Drawing.Point(86, 13);
             this.cb_para_mode_save.Name = "cb_para_mode_save";
-            this.cb_para_mode_save.Size = new System.Drawing.Size(69, 21);
+            this.cb_para_mode_save.Size = new System.Drawing.Size(58, 21);
             this.cb_para_mode_save.TabIndex = 32;
             this.cb_para_mode_save.Text = "1";
             // 
             // pictureBox1
             // 
             this.pictureBox1.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-            this.pictureBox1.Location = new System.Drawing.Point(1085, 27);
+            this.pictureBox1.Location = new System.Drawing.Point(1085, 53);
             this.pictureBox1.Name = "pictureBox1";
             this.pictureBox1.Size = new System.Drawing.Size(175, 59);
             this.pictureBox1.TabIndex = 44;
@@ -2504,21 +3290,230 @@ public class EQForm : Form
             // 
             this.groupBox4.Controls.Add(this.btn_load_from_pc);
             this.groupBox4.Controls.Add(this.btn_save_pc);
-            this.groupBox4.Location = new System.Drawing.Point(965, 12);
+            this.groupBox4.Location = new System.Drawing.Point(965, 38);
             this.groupBox4.Name = "groupBox4";
             this.groupBox4.Size = new System.Drawing.Size(114, 133);
             this.groupBox4.TabIndex = 45;
             this.groupBox4.TabStop = false;
             this.groupBox4.Text = "Dati su PC";
             // 
+            // panel_ab
+            // 
+            this.panel_ab.Controls.Add(this.lbl_ab);
+            this.panel_ab.Controls.Add(this.btn_slot_a);
+            this.panel_ab.Controls.Add(this.btn_slot_b);
+            this.panel_ab.Controls.Add(this.btn_slot_copy);
+            this.panel_ab.Location = new System.Drawing.Point(300, 633);
+            this.panel_ab.Name = "panel_ab";
+            this.panel_ab.Size = new System.Drawing.Size(360, 35);
+            this.panel_ab.TabIndex = 46;
+            // 
+            // lbl_ab
+            // 
+            this.lbl_ab.AutoSize = true;
+            this.lbl_ab.Font = UIStyle.FontSmall;
+            this.lbl_ab.ForeColor = UIStyle.TextSecondary;
+            this.lbl_ab.Location = new System.Drawing.Point(0, 9);
+            this.lbl_ab.Name = "lbl_ab";
+            this.lbl_ab.Size = new System.Drawing.Size(58, 13);
+            this.lbl_ab.TabIndex = 0;
+            this.lbl_ab.Text = "Confronto";
+            // 
+            // btn_slot_a
+            // 
+            this.btn_slot_a.AccessibleDescription = "Richiama la curva memorizzata nello slot A";
+            this.btn_slot_a.AccessibleName = "Slot A";
+            this.btn_slot_a.Font = UIStyle.FontBold;
+            this.btn_slot_a.Location = new System.Drawing.Point(66, 5);
+            this.btn_slot_a.Name = "btn_slot_a";
+            this.btn_slot_a.Size = new System.Drawing.Size(38, 25);
+            this.btn_slot_a.TabIndex = 1;
+            this.btn_slot_a.Text = "A";
+            this.btn_slot_a.UseVisualStyleBackColor = false;
+            this.btn_slot_a.Click += new System.EventHandler(this.btn_slot_a_Click);
+            // 
+            // btn_slot_b
+            // 
+            this.btn_slot_b.AccessibleDescription = "Richiama la curva memorizzata nello slot B";
+            this.btn_slot_b.AccessibleName = "Slot B";
+            this.btn_slot_b.Font = UIStyle.FontBold;
+            this.btn_slot_b.Location = new System.Drawing.Point(108, 5);
+            this.btn_slot_b.Name = "btn_slot_b";
+            this.btn_slot_b.Size = new System.Drawing.Size(38, 25);
+            this.btn_slot_b.TabIndex = 2;
+            this.btn_slot_b.Text = "B";
+            this.btn_slot_b.UseVisualStyleBackColor = false;
+            this.btn_slot_b.Click += new System.EventHandler(this.btn_slot_b_Click);
+            // 
+            // btn_slot_copy
+            // 
+            this.btn_slot_copy.AccessibleDescription = "Copia la curva attiva nell'altro slot";
+            this.btn_slot_copy.AccessibleName = "Copia curva";
+            this.btn_slot_copy.Location = new System.Drawing.Point(154, 5);
+            this.btn_slot_copy.Name = "btn_slot_copy";
+            this.btn_slot_copy.Size = new System.Drawing.Size(150, 25);
+            this.btn_slot_copy.TabIndex = 3;
+            this.btn_slot_copy.Text = "Copia A→B";
+            this.btn_slot_copy.UseVisualStyleBackColor = false;
+            this.btn_slot_copy.Click += new System.EventHandler(this.btn_slot_copy_Click);
+            // 
+            // panel_tools
+            // 
+            this.panel_tools.Controls.Add(this.btn_undo);
+            this.panel_tools.Controls.Add(this.btn_redo);
+            this.panel_tools.Controls.Add(this.btn_flatten);
+            this.panel_tools.Controls.Add(this.lbl_amount);
+            this.panel_tools.Controls.Add(this.sld_amount);
+            this.panel_tools.Controls.Add(this.lbl_amount_val);
+            this.panel_tools.Controls.Add(this.btn_smooth);
+            this.panel_tools.Controls.Add(this.lbl_radius);
+            this.panel_tools.Controls.Add(this.cb_radius);
+            this.panel_tools.Location = new System.Drawing.Point(662, 633);
+            this.panel_tools.Name = "panel_tools";
+            this.panel_tools.Size = new System.Drawing.Size(599, 35);
+            this.panel_tools.TabIndex = 47;
+            // 
+            // btn_undo
+            // 
+            this.btn_undo.AccessibleDescription = "Annulla l'ultima modifica della curva (Ctrl+Z)";
+            this.btn_undo.AccessibleName = "Annulla";
+            this.btn_undo.Location = new System.Drawing.Point(0, 5);
+            this.btn_undo.Name = "btn_undo";
+            this.btn_undo.Size = new System.Drawing.Size(74, 25);
+            this.btn_undo.TabIndex = 0;
+            this.btn_undo.Text = "Annulla";
+            this.btn_undo.UseVisualStyleBackColor = true;
+            this.btn_undo.Click += new System.EventHandler(this.btn_undo_Click);
+            this.toolTip1.SetToolTip(this.btn_undo, "Annulla l'ultima modifica (Ctrl+Z)");
+            // 
+            // btn_redo
+            // 
+            this.btn_redo.AccessibleDescription = "Ripristina l'ultima modifica annullata (Ctrl+Y o Ctrl+Shift+Z)";
+            this.btn_redo.AccessibleName = "Ripeti";
+            this.btn_redo.Location = new System.Drawing.Point(80, 5);
+            this.btn_redo.Name = "btn_redo";
+            this.btn_redo.Size = new System.Drawing.Size(74, 25);
+            this.btn_redo.TabIndex = 1;
+            this.btn_redo.Text = "Ripeti";
+            this.btn_redo.UseVisualStyleBackColor = true;
+            this.btn_redo.Click += new System.EventHandler(this.btn_redo_Click);
+            this.toolTip1.SetToolTip(this.btn_redo, "Ripristina l'ultima modifica annullata (Ctrl+Y / Ctrl+Shift+Z)");
+            // 
+            // btn_flatten
+            // 
+            this.btn_flatten.AccessibleDescription = "Riporta tutte le 31 bande a 0 dB con transizione morbida (Flatten)";
+            this.btn_flatten.AccessibleName = "Azzera bande";
+            this.btn_flatten.Location = new System.Drawing.Point(160, 5);
+            this.btn_flatten.Name = "btn_flatten";
+            this.btn_flatten.Size = new System.Drawing.Size(86, 25);
+            this.btn_flatten.TabIndex = 2;
+            this.btn_flatten.Text = "Azzera";
+            this.btn_flatten.UseVisualStyleBackColor = true;
+            this.btn_flatten.Click += new System.EventHandler(this.btn_flatten_Click);
+            this.toolTip1.SetToolTip(this.btn_flatten, "Azzera tutte le bande a 0 dB (Flatten, con Smooth Transition)");
+            // 
+            // lbl_amount
+            // 
+            this.lbl_amount.AutoSize = true;
+            this.lbl_amount.Font = UIStyle.FontSmall;
+            this.lbl_amount.ForeColor = UIStyle.TextSecondary;
+            this.lbl_amount.Location = new System.Drawing.Point(252, 10);
+            this.lbl_amount.Name = "lbl_amount";
+            this.lbl_amount.TabIndex = 3;
+            this.lbl_amount.Text = "Amount";
+            // 
+            // sld_amount
+            // 
+            this.sld_amount.AccessibleDescription = "Scaling globale della curva: 100% invariata, 0% piatta, -100% invertita. Doppio clic per tornare al 100%.";
+            this.sld_amount.AccessibleName = "Amount";
+            this.sld_amount.LargeChange = 10;
+            this.sld_amount.Location = new System.Drawing.Point(304, 6);
+            this.sld_amount.Maximum = 200;
+            this.sld_amount.Minimum = -100;
+            this.sld_amount.Name = "sld_amount";
+            this.sld_amount.Size = new System.Drawing.Size(96, 23);
+            this.sld_amount.SmallChange = 1;
+            this.sld_amount.TabIndex = 4;
+            this.sld_amount.Value = 100;
+            this.sld_amount.ValueChanged += new System.EventHandler(this.sld_amount_ValueChanged);
+            this.sld_amount.MouseDoubleClick += new System.Windows.Forms.MouseEventHandler(this.sld_amount_MouseDoubleClick);
+            this.toolTip1.SetToolTip(this.sld_amount, "Amount: scala tutta la curva (-100% .. +200%). Doppio clic = 100%");
+            // 
+            // lbl_amount_val
+            // 
+            this.lbl_amount_val.AutoSize = true;
+            this.lbl_amount_val.Font = UIStyle.FontMonoSmall;
+            this.lbl_amount_val.ForeColor = UIStyle.Accent;
+            this.lbl_amount_val.Location = new System.Drawing.Point(406, 10);
+            this.lbl_amount_val.Name = "lbl_amount_val";
+            this.lbl_amount_val.TabIndex = 5;
+            this.lbl_amount_val.Text = "100%";
+            // 
+            // btn_smooth
+            // 
+            this.btn_smooth.AccessibleDescription = "Attiva lo spostamento accoppiato: trascinando una banda, le adiacenti la seguono con profilo a campana. Alternativa: tieni premuto Shift durante il trascinamento.";
+            this.btn_smooth.AccessibleName = "Scorrimento morbido";
+            this.btn_smooth.Location = new System.Drawing.Point(450, 5);
+            this.btn_smooth.Name = "btn_smooth";
+            this.btn_smooth.Size = new System.Drawing.Size(84, 25);
+            this.btn_smooth.TabIndex = 6;
+            this.btn_smooth.Text = "MORBIDO";
+            this.btn_smooth.UseVisualStyleBackColor = true;
+            this.btn_smooth.Click += new System.EventHandler(this.btn_smooth_Click);
+            this.toolTip1.SetToolTip(this.btn_smooth, "Smooth Drag: spostamento accoppiato delle bande (o tieni premuto Shift). Rotella durante il drag per il raggio.");
+            // 
+            // lbl_radius
+            // 
+            this.lbl_radius.AutoSize = true;
+            this.lbl_radius.Font = UIStyle.FontSmall;
+            this.lbl_radius.ForeColor = UIStyle.TextSecondary;
+            this.lbl_radius.Location = new System.Drawing.Point(540, 10);
+            this.lbl_radius.Name = "lbl_radius";
+            this.lbl_radius.TabIndex = 7;
+            this.lbl_radius.Text = "R";
+            // 
+            // cb_radius
+            // 
+            this.cb_radius.AccessibleDescription = "Raggio dello spostamento accoppiato in bande, da 0 a 10 (predefinito 3)";
+            this.cb_radius.AccessibleName = "Raggio accoppiamento";
+            this.cb_radius.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cb_radius.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.cb_radius.Font = UIStyle.FontSmall;
+            this.cb_radius.Items.AddRange(new object[] {
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"});
+            this.cb_radius.Location = new System.Drawing.Point(556, 5);
+            this.cb_radius.Name = "cb_radius";
+            this.cb_radius.Size = new System.Drawing.Size(40, 24);
+            this.cb_radius.TabIndex = 8;
+            this.cb_radius.SelectedIndex = 3;
+            this.cb_radius.SelectedIndexChanged += new System.EventHandler(this.cb_radius_SelectedIndexChanged);
+            this.toolTip1.SetToolTip(this.cb_radius, "Raggio R del Smooth Drag (bande per lato)");
+            // 
+            // timer_history
+            // 
+            this.timer_history.Interval = 300;
+            this.timer_history.Tick += new System.EventHandler(this.timer_history_Tick);
+            // 
             // EQForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
             this.BackColor = System.Drawing.Color.WhiteSmoke;
-            this.ClientSize = new System.Drawing.Size(1267, 670);
+            this.ClientSize = new System.Drawing.Size(1267, 696);
             this.Controls.Add(this.groupBox4);
             this.Controls.Add(this.pictureBox1);
+            this.Controls.Add(this.panel_ab);
+            this.Controls.Add(this.panel_tools);
             this.Controls.Add(this.groupBox8);
             this.Controls.Add(this.panel1);
             this.Controls.Add(this.groupBox3);
@@ -2526,11 +3521,15 @@ public class EQForm : Form
             this.Controls.Add(this.groupBox1);
             this.Controls.Add(this.statusStrip1);
             this.Controls.Add(this.gp_linkinfo);
+            this.Controls.Add(this.menu_main);
+            this.MainMenuStrip = this.menu_main;
             this.Name = "EQForm";
             this.Text = "]-[iDaEQ — Equalizzatore Audio HID";
             this.Load += new System.EventHandler(this.EQForm_Load);
             this.statusStrip1.ResumeLayout(false);
             this.statusStrip1.PerformLayout();
+            this.menu_main.ResumeLayout(false);
+            this.menu_main.PerformLayout();
             this.gp_linkinfo.ResumeLayout(false);
             this.gp_linkinfo.PerformLayout();
             this.groupBox1.ResumeLayout(false);
@@ -2547,6 +3546,9 @@ public class EQForm : Form
             this.groupBox8.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.groupBox4.ResumeLayout(false);
+            this.panel_ab.ResumeLayout(false);
+            this.panel_tools.ResumeLayout(false);
+            this.panel_ab.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 

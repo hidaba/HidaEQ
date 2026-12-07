@@ -122,8 +122,8 @@ try {
             Write-Host ("     " + (($g | ForEach-Object { '{0:X2}' -f $_ }) -join ' '))
             Write-Host ("     dB: " + (($g | ForEach-Object { [math]::Round($_ * 0.2 - 12, 1) }) -join ' '))
         }
-        elseif ($cmd -eq 36 -and $payload.Count -ge 2) {
-            $vol = [int]$payload[0] -bor ([int]$payload[1] -shl 8)
+        elseif ($cmd -eq 36 -and $payload.Count -ge 3) {
+            $vol = [int]$payload[1] -bor ([int]$payload[2] -shl 8)
             Write-Host ("  -> risposta GetInVol: raw={0} ({1} dB)" -f $vol, [math]::Round($vol * 0.5 - 40, 1)) -ForegroundColor DarkCyan
         }
         elseif ($cmd -eq 40 -and $payload.Count -ge 8) {

@@ -86,6 +86,7 @@ Diagnostica e automazione (help con `Get-Help .\tools\<nome>.ps1 -Full`; dettagl
 5. Migrazioni invasive (net472→net8+, WinForms→WPF/WinUI/Avalonia, riorganizzazioni cartelle): presentare prima motivazioni, rischi e piano; attendere approvazione.
 6. UI: usare esclusivamente i token di `UIStyle` (niente colori/font hardcoded); nuove schermate coerenti col tema scuro.
 7. Preferire modifiche incrementali e reversibili; niente riorganizzazioni massive non richieste.
+7a. **Per ogni intervento che crea, modifica o revisiona un'interfaccia grafica C#, caricare e applicare la skill `csharp-cyberpunk-gui` prima di modificare il codice. Utilizzare esclusivamente il design system condiviso, salvo eccezioni motivate e documentate. Verificare sempre funzionalità, compatibilità, accessibilità e compilazione.**
 8. Aggiornare `CHANGELOG.md` a ogni modifica rilevante; la documentazione in `docs/` va mantenuta allineata al codice.
 
 ## 8. Comandi rapidi

@@ -2,48 +2,60 @@
 
 > Fonte unica dei token: `EQControl\UIStyle.cs` (tema dark). Regola: **nessun colore o font hardcoded fuori
 > da UIStyle**. Uso UX dei componenti: [UI_GUIDELINES.md](UI_GUIDELINES.md). Skill di riferimento:
-> `modern-desktop-ui`, `fluent-design`, `tile-dashboard`, `ui-ux-accessibility`, `advanced-graphics`.
+> `modern-desktop-ui`, `fluent-design`, `tile-dashboard`, `ui-ux-accessibility`, `advanced-graphics`, `csharp-cyberpunk-gui`.
 
-## 1. Token colore (valori reali da `UIStyle.cs`)
+## 1. Token colore (valori reali da `UIStyle.cs`) — Cyberpunk Industrial / Control Room (`csharp-cyberpunk-gui`)
 
-Contrasti WCAG 2.1 approssimati, calcolati contro `Background` e `Surface` (AA testo ≥ 4,5:1; AA testo grande
-≥ 3:1; AA UI/graphical ≥ 3:1).
+**Palette applicata a `UIStyle` (no hardcoded; token semantici).** Contrasti WCAG 2.1/2.2 **calcolati con formula relative-luminance** contro `Background`/`Surface` (AA testo ≥ 4,5:1; grande/UI ≥ 3:1); verifica combinazioni effettive incluso focus/error/selection/high contrast. 
 
 | Token | Hex | Uso | vs Background | vs Surface |
 |---|---|---|---|---|
-| `Background` | `#16181F` | sfondo form/finestra | — | 1,13:1 |
-| `Surface` | `#20232E` | card (GroupBox), StatusStrip, TrackBar | 1,13:1 | — |
-| `SurfaceAlt` | `#2D3140` | pulsanti, ComboBox, TabPage, stato "inattivo" | 1,37:1 | 1,21:1 |
-| `SurfaceHover` | `#3A3F52` | hover pulsanti (`MouseOverBackColor`) | 1,70:1 | 1,50:1 |
-| `Border` | `#3E4358` | bordi card/pulsanti (1 px) | 1,81:1 ⚠️ <3:1 | 1,60:1 |
-| `TextPrimary` | `#F0F2F8` | testo principale, titoli card | **15,8:1** ✅ | **14,0:1** ✅ |
-| `TextSecondary` | `#9BA2B8` | label, testo StatusStrip | **6,97:1** ✅ | **6,15:1** ✅ |
-| `Accent` | `#409CFF` | valori numerici (TextBox dB), focus, evidenziazioni | **6,26:1** ✅ | **5,53:1** ✅ |
-| `AccentSoft` | `#266EBE` | pressed pulsanti (`MouseDownBackColor`) | 3,42:1 ✅(UI) | 3,02:1 ✅(UI) |
-| `Danger` | `#FF6B74` | testo di errore/disconnessione su fondo scuro | **6,42:1** ✅ | **5,67:1** ✅ |
-| `DangerFill` | `#D0343F` | sfondo pulsante MUTO / banner errore (testo bianco **4,95:1** ✅) | 3,58:1 ✅(UI) | 3,16:1 ✅(UI) |
-| `Warning` | `#FF9F1C` | BYPASS attivo, banner warning | **8,63:1** ✅ | **7,63:1** ✅ |
-| `Success` | `#40B25C` | "Collegato", stati confermati | **6,53:1** ✅ | **5,77:1** ✅ |
-| `OnAccentText` | `#14161C` | testo scuro scelto da `ContrastText()` su sfondi chiari | ≈ 6,4–8,8:1 ✅ | — |
+| `Background` | `#080B12` | sfondo form/finestra | — | — |
+| `BackgroundDeep` | `#04060B` | fondo "schermo" EQ, gradiente di sfondo, `UserControl` (GEQ/EQBar) | — | — |
+| `Surface` | `#111827` | card (GroupBox), StatusStrip, TrackBar | — | — |
+| `SurfaceGlass` | `#151F2F` | estremità chiara del gradiente delle card e patch del titolo | — | — |
+| `SurfaceAlt` (`SurfaceElevated`) | `#1B2636` | pulsanti, ComboBox, TabPage, dialog, stato "inattivo" | — | — |
+| `SurfaceHover` | `#20344A` | hover (`MouseOverBackColor`) | — | — |
+| `Border` | `#30445B` | bordi card/pulsanti (1 px) | **1,97:1** ⚠️ <3:1 | **1,78:1** ⚠️ |
+| `GridLine` | `#182638` | griglia tecnica statica di sfondo (decorativa) | — | — |
+| `TextPrimary` | `#F0F6FF` | testo principale, titoli | **18,12:1** ✅ | **16,33:1** ✅ |
+| `TextSecondary` | `#AABBD0` | label, StatusStrip | **10,06:1** ✅ | **9,06:1** ✅ |
+| `TextMuted` | `#8496AC` | info non prioritaria | **6,50:1** ✅ | **5,86:1** ✅ |
+| `Accent` (`Primary`) | `#00E5FF` | valori numerici (TextBox dB), azioni, focus, evidenziazioni | **12,80:1** ✅ | **11,53:1** ✅ |
+| `AccentSoft` | `#008FA3` | pressed (`MouseDownBackColor`); foreground via `ContrastText` (testo scuro **5,12:1** ✅) | — | — |
+| `PrimaryHover` | `#65F0FF` | hover primario (alias; testo scuro **14,49:1** ✅) | — | — |
+| `Secondary` | `#FF4FD8` | accento magenta secondario (non usare per tutto) | **6,90:1** ✅ | **6,22:1** ✅ |
+| `Focus` | `#00E5FF` | focus tastiera visibile (=`Accent`) | **12,80:1** ✅ | **11,53:1** ✅ |
+| `Danger` (`Error`) | `#FF5577` | testo errore/disconnessione su scuro | **6,39:1** ✅ | **5,76:1** ✅ |
+| `DangerFill` | `#C5304A` | sfondo pulsante MUTO / banner errore; foreground `ContrastText` (testo bianco **5,39:1** ✅ / testo `TextPrimary` **4,96:1** ✅) | — | — |
+| `Warning` | `#FFD166` | BYPASS attivo, banner warning | **13,65:1** ✅ | **12,30:1** ✅ |
+| `Success` | `#39E58C` | "Collegato", stati confermati | **11,96:1** ✅ | **10,78:1** ✅ |
+| `Info` | `#72B7FF` | informazione | **9,31:1** ✅ | **8,39:1** ✅ |
+| `OnAccentText` | `#080B12` | testo scuro su `Accent`/`PrimaryHover` (ciano) (**12,80:1** / **14,49:1** ✅) | — | — |
+| `DisabledSurface` | `#202938` | controllo disabilitato | — | — |
+| `DisabledText` | `#8290A3` | testo disabilitato (**4,50:1** su `DisabledSurface`; i controlli inattivi sono esenti WCAG) | — | — |
 
-Note: `Border` è decorativo (sotto 3:1: accettare o schiarire a ~`#4A5070` in un futuro refactor).
-`Danger` e `DangerFill` sono **token separati**: il primo per il testo, il secondo per lo sfondo; non
-sostituirli tra loro. `ContrastText()` ora usa il rapporto di luminanza WCAG (non una soglia RGB empirica)
-e viene applicato anche da `UIStyle.SetState`. Mai usare i font condivisi in blocchi `using` (vedi commento
-in `UIStyle.DrawCard`).
+Note: `Border` è **decorativo** (sotto 3:1: accettare come separatore sottile; per bordi essenziali/focus usare `Accent`/`Focus`; `Border` <3:1 nota). 
+**`Accent` su `AccentSoft` 2,5:1 NON usare come foreground/background; `ContrastText` sceglie `OnAccentText`.** `Danger` e `DangerFill` **token separati** (testo vs sfondo). `ContrastText()` usa rapporto luminanza WCAG + `OnAccentText`; `UIStyle.SetState`; mai font condivisi `using`. 
+**Font** invariati (`FontBase`,`FontBold`,`FontTitle`,`FontSmall`,`FontWarning`; Segoe UI) più i token tecnici monospace (`FontMono`,`FontMonoSmall`,`FontMonoBold`,`FontMicro`, Consolas con fallback) e `FontDisplay` (brand mark).
 
 ## 2. Scala tipografica (Segoe UI — token esistenti + usi reali)
 
 | Token | Font | Uso |
 |---|---|---|
-| `FontSmall` | Segoe UI 7,5 | micro-etichette (dB nelle `EQBar`: 7,5 Semibold; frequenze: 7) |
+| `FontSmall` | Segoe UI 7,5 | micro-etichette |
 | `FontBase` | Segoe UI 9 | default di tutta l'UI (`ApplyTheme` lo imposta sulla root) |
-| `FontBold` | Segoe UI Semibold 9 | titoli card (`DrawCard`), pulsanti enfatici (9,5 Semibold nei mute) |
+| `FontBold` | Segoe UI Semibold 9 | titoli card, pulsanti enfatici |
 | `FontTitle` | Segoe UI Semibold 10,5 | titoli di sezione (es. `cb_together`), dialog |
-| `FontWarning` | Segoe UI Semibold 11 Bold | messaggi di avviso, pulsanti primari (`btn_bbe`, `btn_eqflag`), titolo "Dispositivo scollegato" (12 Bold) |
+| `FontWarning` | Segoe UI Semibold 11 Bold | messaggi di avviso, pulsanti primari |
+| `FontMono` | Consolas 8,25 | readout dB, tag tecnici |
+| `FontMonoSmall` | Consolas 7,5 | readout secondari, TextBox |
+| `FontMonoBold` | Consolas 8,25 Bold | titoli card (`DrawCard`) |
+| `FontMicro` | Consolas 6,75 | etichette micro, brand sub-line |
+| `FontDisplay` | Segoe UI Semibold 15 Bold | brand mark `]-[iDaEQ` |
 
-Gerarchia: 12 Bold (allarme/hero) → 11 Semibold Bold (azione primaria) → 10,5 Semibold (titolo) →
-9 Semibold (sottotitolo) → 9 (corpo) → 7,5 (micro). Non introdurre nuove famiglie di font.
+Gerarchia: 15 Bold (brand) → 12 Bold (allarme/hero) → 11 Semibold Bold (azione primaria) → 10,5 Semibold (titolo) →
+9 Semibold (sottotitolo) → 9 (corpo) → 8,25/7,5/6,75 mono (dati tecnici). Non introdurre nuove famiglie di font.
 
 ## 3. Spaziatura (proposta da adottare — oggi coordinate assolute)
 
@@ -58,7 +70,7 @@ scala; il passaggio a container (TableLayoutPanel/FlowLayoutPanel) è nella road
 |---|---|---|
 | Pulsanti altezza ≤ 40 px | **8** | `UIStyle.StyleButton` |
 | Pulsanti altezza > 40 px | **12** | idem |
-| Card (GroupBox ridisegnate) | **10** | `UIStyle.DrawCard` (`RoundedPath(r,10)`) |
+| Card (GroupBox ridisegnate) | **8** + angolo tagliato **14** | `UIStyle.DrawCard` (`NotchedPath(r,8,14)`) |
 
 Bordi: 1 px `Border` su pulsanti (`FlatAppearance.BorderSize=1`) e card (`Pen(Border)` in `DrawCard`).
 **Niente ombre** (GDI+ WinForms: costo di paint elevato) — la profondità è data dalla gradazione delle
@@ -67,19 +79,27 @@ senza disporre la precedente → leak GDI in sessioni lunghe ([TROUBLESHOOTING.m
 
 ## 5. Inventario componenti
 
-### Esistenti (da `UIStyle.ApplyTo` + EQForm)
+### Esistenti (da `UIStyle.ApplyTo` + controlli custom)
 | Componente | Styling attuale |
 |---|---|
-| GroupBox → **card** | `StyleGroup`: testo azzerato, ridisegno bordo radius 10 + titolo "annegato" nel bordo |
-| Button | `StyleButton`: flat, hover `SurfaceHover`, pressed `AccentSoft`, radius 8/12, `ContrastText` automatico |
-| Button toggle | `SetState(b, text, color)`: es. "ATTIVO"/`SurfaceAlt` ↔ "MUTO"/`DangerFill`, "BYPASS"/`Warning`; `ForeColor` calcolato da `ContrastText` |
-| TrackBar (`EQBar.EQ_sc`) | verticale 0–120, sfondo `Surface`, `TickStyle.None` |
-| HScrollBar (volumi) | default WinForms (⚠️ non tematizzabile nativamente: candidato `GainSlider` custom) |
-| TextBox | read-only, senza bordo, testo `Accent` su `Surface` (readout dB) |
-| ComboBox / CheckBox | flat, `SurfaceAlt` / trasparente |
-| TabControl | TabPage `SurfaceAlt` (header non owner-drawn ⚠️) |
-| StatusStrip | `Surface`, testo `TextSecondary`, no sizing grip |
+| Form | `DrawBackdrop`: gradiente `BackgroundDeep`→`Background`, griglia `GridLine`, glow ciano/magenta; dark title bar DWM (attr. 20/35/34) |
+| GroupBox → **card** | `StyleGroup`: testo azzerato, path con angolo tagliato (`NotchedPath`), gradiente `SurfaceGlass`→`Surface`, rail di accento, titolo mono `TextPrimary` |
+| Button | `StyleButton`: flat, hover `SurfaceHover`, pressed `AccentSoft`, radius 8/12, `ContrastText` automatico, underline di accento su hover/focus |
+| Button toggle | `SetState(b, text, color)`: es. "ATTIVO"/`SurfaceAlt` ↔ "MUTO"/`DangerFill`, "BYPASS"/`Warning` |
+| `BandSlider` (`EQBar.EQ_sc`) | fader verticale owner-drawn: rail 7 px, tick, thumb a pillola, fill ciano boost / magenta cut, drag + rotella + tastiera; **doppio clic locale → 0 dB** (rilevamento tramite `TickCount` + `SystemInformation.DoubleClickTime/DoubleClickSize`, rotta annullata se il mouse si sposta) |
+| `CyberSlider` (volumi, **Amount**) | slider orizzontale owner-drawn: rail sottile, fill `Accent`, thumb a pillola, detent; espone `Value`, `Maximum`, `ValueChanged`, `Scroll`; usato anche per Amount (−100…200, doppio clic → 100) |
+| Toolbar EQ (`panel_tools`) | riga comandi in basso a destra: `Annulla`/`Ripeti` (enabled = `EqHistory.CanUndo/CanRedo`), `Azzera`, label + slider Amount + readout %, toggle `MORBIDO` + selettore raggio (ComboBox "0".."10"); tutti stile `UIStyle`, shortcut Ctrl+Z/Y/Shift+Z gestiti da `EQForm.ProcessCmdKey` |
+| `CyberCheckBox` (`cb_together`) | box arrotondato, riempimento `Accent` se selezionato, check `OnAccentText`, hover/focus, `GetPreferredSize` corretto |
+| `CyberComboBox` (slot memoria) | cornice/freccia ridisegnate su `SurfaceAlt` (il nativo usa colori di sistema chiari); items owner-draw |
+| TextBox | read-only, senza bordo, testo `Accent` su `SurfaceAlt` (readout dB) |
+| TabControl | header owner-drawn (`Accent` selezionato), TabPage `SurfaceAlt` |
+| StatusStrip | `Surface`, testo `TextSecondary`, linea gradiente `Accent`→`Secondary`, no sizing grip |
+| MenuStrip | `StyleMenuStrip`: `Surface`, `FontBold`, dropdown `SurfaceAlt` con `CyberMenuRenderer` (testo `Accent` su hover, bordo `Border`); voce `Aiuto` → `Informazioni` (F1) |
+| AboutForm | dialog modale `Surface` + `DrawBackdrop`: icona incorporata, titolo `FontDisplay` `Accent`, tag mono `Secondary`, dettagli `TextSecondary`, `Chiudi` `Accent` |
+| `AppIcon` | `EQControl/AppIcon.cs`: icona da risorsa incorporata (`HidaEQ.AppIcon.ico`), fallback `ExtractAssociatedIcon`; usata da `EQForm`, `MessageBoxForm`, `AboutForm` |
 | Label | `TextSecondary` su trasparente (valori numerici → `Accent`) |
+| Curva risposta (`GEQ.OnPaint`) | overlay **Catmull-Rom** non interattivo dietro i fader: campionamento ogni 4 px, poligono fill due volte (clip sopra/sotto 0 dB) con alpha semitrasparente, colori boost `Accent` / cut `Secondary`, linea 0 dB a tutta larghezza, attenuato in bypass; `EQBar` reso trasparente perché la curva resti visibile; invalidazione via `InvalidateCurve()` |
+| `pictureBox1` | brand mark disegnato (`]-[iDaEQ` / `CONTROL // 31 BAND`) se manca `logo.bmp` |
 | MessageBoxForm | dialog temizzata per conferme distruttive ([UI_GUIDELINES.md](UI_GUIDELINES.md)) |
 
 ### Pianificati (skill owner tra parentesi)
@@ -92,7 +112,6 @@ senza disporre la precedente → leak GDI in sessioni lunghe ([TROUBLESHOOTING.m
 | `AudioMeter` | barra livello orizzontale GDI+ con tacche dB e clip-hold (`audio-visualization`) |
 | `FrequencyGraph` | curva risposta composta 31 bande (metodo in [DSP_REFERENCE.md](DSP_REFERENCE.md) §3) (`audio-visualization`, `advanced-graphics`) |
 | `RotaryKnob` | manopola GDI+ per volumi/delay con drag verticale e detent (`advanced-graphics`) |
-| `GainSlider` | slider custom owner-drawn al posto di HScrollBar: rail `SurfaceAlt`, thumb `Accent`, detent 0 dB (`modern-desktop-ui`) |
 | `ToggleCard` | tile-commutatore (BBE, bypass, link): icona + stato colore `Success`/`SurfaceAlt` (`fluent-design`) |
 | `ConnectionIndicator` | punto 8 px con pulse animation: `Success`=collegato, `Danger`=assente, `Warning`=sync (`fluent-design`) |
 | `NotificationBanner` | banner in-page transiente/persistente: `Warning`/`Danger` con icona e azione (`fluent-design`) |
@@ -101,11 +120,13 @@ senza disporre la precedente → leak GDI in sessioni lunghe ([TROUBLESHOOTING.m
 
 | Classe | normal | hover | pressed | focus | disabled | selected/active |
 |---|---|---|---|---|---|---|
-| Button | `SurfaceAlt` + `Border` | `SurfaceHover` | `AccentSoft` | bordo `Accent` (da aggiungere ⚠️ oggi invisibile) | ForeColor `TextSecondary`, no hover | — |
+| Button | `SurfaceAlt` + `Border` | `SurfaceHover` + underline `Accent` | `AccentSoft` | bordo `Accent` | ForeColor `TextSecondary`, no hover | — |
 | Button toggle | `SurfaceAlt` | `SurfaceHover` | `AccentSoft` | idem | idem | colore di stato (`Danger`/`Warning`/`Success`) + bordo tono-su-tono (`SetState`) |
-| Card (GroupBox) | `Surface` + `Border` | — | — | — | contenuto disabilitato (`UIConnect`) | titolo `TextPrimary` |
-| Slider/TrackBar | thumb system, rail `Surface` | — | drag | tab-stop + frecce (nativo) | `Enabled=false` | thumb `Accent` (custom, pianificato) |
-| TabPage | header system ⚠️ | — | — | Ctrl+Tab | — | `SurfaceAlt` |
+| Card (GroupBox) | `SurfaceGlass`→`Surface` + `Border` + notch `Accent` | — | — | — | contenuto disabilitato (`UIConnect`) | titolo `TextPrimary` |
+| `BandSlider`/`CyberSlider` | rail `SurfaceAlt`/`Border`, fill `Accent` | thumb `PrimaryHover` | thumb `Accent` | tab-stop + frecce | `DisabledText` | boost `Accent`, cut `Secondary` |
+| `CyberCheckBox` | box `BackgroundDeep` + `Border` | bordo `PrimaryHover` | — | bordo `Focus` | `DisabledText` | box `Accent` + check `OnAccentText` |
+| `CyberComboBox` | `SurfaceAlt` + `Border`, freccia `Accent` | — | — | cornice `Accent` | `DisabledText` | item selezionato `Accent` |
+| TabPage | header owner-drawn `TextSecondary` | — | — | Ctrl+Tab | — | header `Accent` + underline |
 | StatusStrip | `Surface`/`TextSecondary` | — | — | — | — | colore semantico (es. `Success` "Collegato") |
 
 Regola: **ogni nuovo componente deve implementare almeno normal/hover/pressed/focus/disabled** e accettare i
