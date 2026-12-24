@@ -27,6 +27,13 @@ versioning [Semantic Versioning](https://semver.org/lang/en/) (see [docs/RELEASE
 
 ### Added
 
+- **2026-12-20 - Preset nominali, livelli non distruttivi e wizard di calibrazione ambiente**
+  (branch `feature/named-presets-room-calibration`, dipendenze `NAudio 2.2.1` e `Newtonsoft.Json 13.0.3`):
+  - **Preset nominali** (`EQControl/Presets/`): tabella canonica 31 bande (`EqBandTable`), modello JSON versionato (`NamedPreset`), 7 template factory soggettivi e conservativi (`FactoryGenrePresets`: Flat, Rock, Pop, Jazz, Classical, Vocal, Electronic), store atomico in `%APPDATA%\HidaEQ\Presets\` (`PresetRepository`), importatore non distruttivo da legacy `Para Save` (`LegacyPresetImporter`) e composizione non distruttiva Ambiente + Stile × Intensità con avvisi clipping (`PresetCompositionService`).
+  - **Motore misura audio e DSP** (`EQControl/AudioMeasurement/`, `EQControl/Calibration/`): backend Windows WASAPI (`WasapiMeasurementDevice`, nessun feedback mic→speaker), generatore ESS/pink/tono (`SweepGenerator`), FFT/IFFT Radix-2 pura (`ComplexFft`), parser file calibrazione microfono stile REW con SHA-256 (`MicCalibrationFileParser`), analizzatore con allineamento latenza, deconvoluzione regolarizzata, smoothing frazionario e media multi-posizione robusta (`AcousticMeasurementAnalyzer`), curva target (`TargetCurve`), solver WLS regolarizzato 31 bande con protezione dai nulli acustici (`GraphicEqCorrectionSolver`), verifica acustica (`MeasurementVerification`) e persistenza profili (`CalibrationPersistence`).
+  - **Coordinatore EQ sicuro e UI** (`EQControl/Application/EqCurveApplyCoordinator.cs`, `EQControl/UI/`, `EQControl/EQForm.cs`): applicazione serializzata con readback `GetEQ` (cmd 38) e stati distinti (`Disconnesso`/`Sincronizzazione`/`Pronto`/`Invio`/`Verifica in attesa`/`Verificato`/`Errore`), barra `PRESET` integrata, dialogo CRUD/layer (`PresetManagerDialog`), grafico logaritmico (`FrequencyResponseGraph`), meter dBFS (`AudioLevelMeter`) e wizard guidato 10 passi `CALIBRAZIONE AMBIENTE` (`RoomCalibrationWizard`) con modalità `Solo misura`.
+  - **Test e documentazione**: aggiunti 28 nuovi test unitari (`NamedPresetsTests`, `AudioMeasurementDspTests`, `RoomCalibrationSolverTests`, `EqCurveApplyCoordinatorTests`); build 0 errori / 0 warning; suite `ProtocolTests` (22/22) + `UnitTests` (81/81) verde; aggiunte `docs/ROOM_CALIBRATION_USER_GUIDE.md` e aggiornata `docs/PRESETS_ROOM_CALIBRATION_IMPLEMENTATION.md`.
+
 - **2026-12-07 - Phase 2 EQ: Undo/Redo, Flatten, Amount, smooth drag, Catmull-Rom curve**
   (`EQControl/EqHistory.cs`, `EQControl/EqCurveMath.cs`, `EQControl/EQForm.cs`, `EQControl/GEQ.cs`,
   `EQControl/BandSlider.cs`, `EQControl/CyberSlider.cs`, `tests/UnitTests/EqHistoryTests.cs`,

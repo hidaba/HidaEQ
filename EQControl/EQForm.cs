@@ -7,7 +7,12 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using EQControl.Services;
+using EQControl.AudioMeasurement;
+using EQControl.Calibration;
 using EQControl.HID;
+using EQControl.Presets;
+using EQControl.UI;
 
 namespace EQControl;
 
@@ -285,6 +290,22 @@ public class EQForm : Form
 
 	private Timer timer_history;
 
+	// --- Preset nominali e calibrazione ambiente ---
+	private readonly PresetRepository _presetRepo = new PresetRepository();
+
+	private readonly CalibrationPersistence _calibrationStore = new CalibrationPersistence();
+
+	private PresetManagerControl _presetBar;
+
+	private NamedPreset _activePreset;
+
+	private EqCurveApplyCoordinator _applyCoordinator;
+
+	private readonly object _readbackLock = new object();
+
+	private readonly System.Threading.Tasks.TaskCompletionSource<ushort[]>[] _pendingReadback =
+		new System.Threading.Tasks.TaskCompletionSource<ushort[]>[ChannelCount];
+
 	public EQForm()
 	{
 		InitializeComponent();
@@ -313,6 +334,7 @@ public class EQForm : Form
 		geq3.SmoothRadiusChanged += Geq_SmoothRadiusChanged;
 		geq4.SmoothRadiusChanged += Geq_SmoothRadiusChanged;
 		form1 = this;
+		InitializePresetAndCalibrationBar();
 		UIStyle.ApplyTheme(this);
 		AppIcon.Apply(this);
 		menu_main.BringToFront();
@@ -322,6 +344,8 @@ public class EQForm : Form
 		history.Reset(BuildHistoryState());
 		UpdateUndoRedoButtons();
 		UpdateBypassVisual(false);
+		RefreshPresetBar();
+		UpdatePresetBarSyncState(DeviceSyncState.Disconnected, "Disconnesso");
 		label4.ForeColor = UIStyle.Danger;
 		tsslConnectStatus.ForeColor = UIStyle.Danger;
 		string text = Environment.CurrentDirectory + "\\logo.bmp";
@@ -1321,6 +1345,7 @@ public class EQForm : Form
 					geq4.Set_Bar_ValueSilent(num, cur_para.eq_gain[num3, num]);
 				}
 			}
+			CompleteReadback(num3);
 			break;
 		}
 		case 39:
@@ -1409,11 +1434,13 @@ public class EQForm : Form
 				start_get_para();
 				tsslConnectStatus.Text = "Collegato";
 				tsslConnectStatus.ForeColor = UIStyle.Success;
+				UpdatePresetBarSyncState(DeviceSyncState.Synchronizing, "Sincronizzazione…");
 			}
 			else
 			{
 				tsslConnectStatus.Text = "Non collegato";
 				tsslConnectStatus.ForeColor = UIStyle.Danger;
+				UpdatePresetBarSyncState(DeviceSyncState.Disconnected, "Disconnesso");
 			}
 		}));
 	}
@@ -2525,6 +2552,8 @@ public class EQForm : Form
 			// nuovo punto di partenza, le pile undo/redo vengono azzerate.
 			history.Reset(BuildHistoryState());
 			UpdateUndoRedoButtons();
+			UpdatePresetBarSyncState(isConnect ? DeviceSyncState.Ready : DeviceSyncState.Disconnected,
+				isConnect ? "Pronto" : "Disconnesso");
 			break;
 		}
 	}
@@ -2553,6 +2582,246 @@ public class EQForm : Form
 		}
 
 		base.Dispose(disposing);
+	}
+
+	// --- Preset nominali e calibrazione ambiente ---
+
+	private void InitializePresetAndCalibrationBar()
+	{
+		const int barHeight = 32;
+		const int shiftY = 38;
+
+		// Sposta verso il basso la sezione EQ e le barre inferiori per far spazio alla strip PRESET
+		groupBox2.Location = new Point(groupBox2.Location.X, groupBox2.Location.Y + shiftY);
+		panel1.Location = new Point(panel1.Location.X, panel1.Location.Y + shiftY);
+		panel_ab.Location = new Point(panel_ab.Location.X, panel_ab.Location.Y + shiftY);
+		panel_tools.Location = new Point(panel_tools.Location.X, panel_tools.Location.Y + shiftY);
+		statusStrip1.Location = new Point(statusStrip1.Location.X, statusStrip1.Location.Y + shiftY);
+		ClientSize = new Size(ClientSize.Width, ClientSize.Height + shiftY);
+
+		_presetBar = new PresetManagerControl
+		{
+			Location = new Point(5, 175),
+			Size = new Size(1255, barHeight),
+			Name = "presetBar"
+		};
+		_presetBar.ApplyRequested += preset =>
+		{
+			// Default sicuro: applica solo ai canali visibili (CH1/CH3) o a tutti se "Tutti i canali" è attivo
+			bool[] mask = GetDefaultApplyChannelMask();
+			ApplyPresetCurves(preset.GainsDb, mask, preset.Name, preset);
+		};
+		_presetBar.ManageRequested += OpenPresetManagerDialog;
+		_presetBar.CalibrationRequested += OpenRoomCalibrationWizard;
+		Controls.Add(_presetBar);
+
+		_applyCoordinator = new EqCurveApplyCoordinator(new EqFormHidTransport(this));
+		_applyCoordinator.StateChanged += UpdatePresetBarSyncState;
+	}
+
+	private bool[] GetDefaultApplyChannelMask()
+	{
+		if (cur_para.edit_mode == 1)
+		{
+			return new[] { true, true, true, true };
+		}
+		// Canali esplicitamente esposti nella vista principale (CH1 SX + CH3 DX)
+		return new[] { true, false, true, false };
+	}
+
+	private void RefreshPresetBar(string keepId = null)
+	{
+		if (_presetBar == null) return;
+		var all = _presetRepo.ListAll();
+		_presetBar.SetPresets(all, keepId ?? _activePreset?.Id);
+		UpdateActivePresetDirtyFlag();
+	}
+
+	private void UpdateActivePresetDirtyFlag()
+	{
+		if (_presetBar == null || _activePreset == null)
+		{
+			_presetBar?.SetModified(false);
+			return;
+		}
+		double[][] currentDb = EqBandTable.RawToDbMatrix(cur_para.eq_gain);
+		bool dirty = !_activePreset.CurveEquals(currentDb, 0.15);
+		_presetBar.SetModified(dirty, _activePreset.Name);
+	}
+
+	private void UpdatePresetBarSyncState(DeviceSyncState state, string message)
+	{
+		if (_presetBar == null) return;
+		Color color = state switch
+		{
+			DeviceSyncState.Ready or DeviceSyncState.Verified => UIStyle.Success,
+			DeviceSyncState.Synchronizing or DeviceSyncState.Sending or DeviceSyncState.VerificationPending => UIStyle.Warning,
+			DeviceSyncState.Disconnected or DeviceSyncState.Failed => UIStyle.Danger,
+			_ => UIStyle.TextMuted
+		};
+		string label = $"Stato: {EqCurveApplyCoordinator.FormatStateItalian(state)}";
+		_presetBar.SetSyncStateText(label, color);
+	}
+
+	private void ApplyPresetCurves(double[][] targetDb, bool[] channelMask, string presetName, NamedPreset sourcePreset = null)
+	{
+		if (targetDb == null || channelMask == null) return;
+
+		CancelTransition();
+		ushort[,] startGains = (ushort[,])cur_para.eq_gain.Clone();
+		ushort[,] targetRaw = (ushort[,])cur_para.eq_gain.Clone();
+
+		for (int ch = 0; ch < ChannelCount; ch++)
+		{
+			if (ch >= channelMask.Length || !channelMask[ch]) continue;
+			for (int band = 0; band < BandCount; band++)
+			{
+				double val = (ch < targetDb.Length && targetDb[ch] != null && band < targetDb[ch].Length)
+					? targetDb[ch][band]
+					: 0.0;
+				ushort raw = (ushort)EqBandTable.DbToRawClamped(val);
+				targetRaw[ch, band] = raw;
+				ActiveBase[ch, band] = raw;
+				ActiveSlot[ch, band] = raw;
+			}
+		}
+
+		// Azzera Amount al 100% per evitare doppio scaling sulla curva preset appena applicata
+		ActiveAmount = EqCurveMath.AmountDefaultPercent;
+		UpdateAmountUI();
+
+		_activePreset = sourcePreset?.Clone();
+		BeginGainTransition(startGains, targetRaw, PresetTransitionMs);
+		CommitHistory();
+		_presetBar?.SetModified(false, presetName);
+		UpdatePresetBarSyncState(
+			isConnect ? DeviceSyncState.VerificationPending : DeviceSyncState.Disconnected,
+			isConnect ? $"Inviato '{presetName}' (verifica readback in attesa)" : "Disconnesso");
+	}
+
+	private void OpenPresetManagerDialog()
+	{
+		double[][] currentDb = EqBandTable.RawToDbMatrix(cur_para.eq_gain);
+		bool[] defaultMask = GetDefaultApplyChannelMask();
+
+		using var dlg = new PresetManagerDialog(
+			_presetRepo,
+			_calibrationStore,
+			currentDb,
+			defaultMask,
+			(gainsDb, mask, name) => ApplyPresetCurves(gainsDb, mask, name));
+
+		dlg.ShowDialog(this);
+		if (dlg.HasLibraryChanged)
+		{
+			RefreshPresetBar();
+		}
+	}
+
+	private void OpenRoomCalibrationWizard()
+	{
+		double[][] snapshotDb = EqBandTable.RawToDbMatrix(cur_para.eq_gain);
+		using var audioDevice = new WasapiMeasurementDevice();
+		using var wizard = new RoomCalibrationWizard(
+			audioDevice,
+			_applyCoordinator,
+			_calibrationStore,
+			_presetRepo,
+			snapshotDb,
+			isConnect && send_para_enable,
+			cur_para.edit_mode == 1);
+
+		wizard.ShowDialog(this);
+		if (wizard.HasSavedNewProfile)
+		{
+			RefreshPresetBar();
+		}
+	}
+
+	private void CompleteReadback(int channel)
+	{
+		if (channel < 0 || channel >= ChannelCount) return;
+		System.Threading.Tasks.TaskCompletionSource<ushort[]> tcs;
+		lock (_readbackLock)
+		{
+			tcs = _pendingReadback[channel];
+			_pendingReadback[channel] = null;
+		}
+		if (tcs != null)
+		{
+			var copy = new ushort[BandCount];
+			for (int b = 0; b < BandCount; b++) copy[b] = cur_para.eq_gain[channel, b];
+			tcs.TrySetResult(copy);
+		}
+	}
+
+	private sealed class EqFormHidTransport : IEqHardwareTransport
+	{
+		private readonly EQForm _form;
+
+		public EqFormHidTransport(EQForm form)
+		{
+			_form = form;
+		}
+
+		public bool IsConnected => _form.isConnect;
+
+		public bool IsReadyForWrites => _form.isConnect && _form.send_para_enable;
+
+		public System.Threading.Tasks.Task SendEqBandAsync(int channel, int band, ushort rawValue, System.Threading.CancellationToken cancellationToken)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			if (channel < 0 || channel >= ChannelCount || band < 0 || band >= BandCount || !IsValidGain(rawValue))
+			{
+				throw new ArgumentOutOfRangeException(nameof(rawValue));
+			}
+
+			Action send = () =>
+			{
+				_form.cur_para.eq_gain[channel, band] = rawValue;
+				_form.ActiveSlot[channel, band] = rawValue;
+				_form.GeqForChannel(channel)?.Set_Bar_ValueSilent(band, rawValue);
+				_form.SetEQPara((byte)channel, band);
+			};
+
+			if (_form.InvokeRequired) _form.BeginInvoke(send);
+			else send();
+
+			return System.Threading.Tasks.Task.CompletedTask;
+		}
+
+		public async System.Threading.Tasks.Task<ushort[]> ReadbackChannelEqAsync(int channel, System.Threading.CancellationToken cancellationToken)
+		{
+			if (channel < 0 || channel >= ChannelCount || !_form.isConnect)
+			{
+				return null;
+			}
+
+			var tcs = new System.Threading.Tasks.TaskCompletionSource<ushort[]>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+			lock (_form._readbackLock)
+			{
+				_form._pendingReadback[channel] = tcs;
+			}
+
+			Action request = () => _form.getEQPara(32, (byte)channel);
+			if (_form.InvokeRequired) _form.BeginInvoke(request);
+			else request();
+
+			using (cancellationToken.Register(() => tcs.TrySetCanceled()))
+			{
+				var completed = await System.Threading.Tasks.Task.WhenAny(tcs.Task, System.Threading.Tasks.Task.Delay(1500, cancellationToken)).ConfigureAwait(false);
+				if (completed == tcs.Task)
+				{
+					return await tcs.Task.ConfigureAwait(false);
+				}
+			}
+
+			lock (_form._readbackLock)
+			{
+				if (_form._pendingReadback[channel] == tcs) _form._pendingReadback[channel] = null;
+			}
+			return null;
+		}
 	}
 
 	private void InitializeComponent()
